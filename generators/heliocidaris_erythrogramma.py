@@ -37,85 +37,104 @@ FRACTURE_UV = ((N_STRIPS * STRIP_W + 32.0) / ATLAS, 256.0 / ATLAS)
 # ---------------------------------------------------------------------------------------------
 # Colour morphs. Ranges are (lo, hi), "tri" ranges are (lo, mode, hi), D is (mean, sd, lo, hi) in metres.
 # Each colour is a pair: an individual sits somewhere between the two ends. sRGB 0-255, in air.
-#   lmax     longest spine / test diameter at a 46 mm test (relatively shorter on larger animals)
+#   lmax     longest spine / test diameter at a 46 mm test (spine length hardly grows with the test, see LEN_POW)
 #   r0_mm    primary spine base radius at a 50 mm test
-#   s1_len   length of the column secondaries / primaries (low = primaries stand out of a short coat)
-#   tip_r    tip radius / base radius               taper   1 = straight cone, 3 = cylinder with a short tip
+#   s1_len   length of the column secondaries / primaries
+#   coat     mean length of the short coat (scattered secondaries, short spines) / longest spine
+#   long_frac  share of the scattered secondaries that are long needles and thicken the fringe (default 0.03-0.10)
+#   tip_r    tip radius / base radius               taper   1 = straight cone, 3+ = needle with a short point
 #   n_ia     plates per interambulacral column at a 46 mm test (one primary spine per plate)
 #   s1b, s2  scattered secondaries / short spines per cm2 of test
-#   lay      degrees the spines are laid down the flank
-#   s1_dark  secondaries take the short spines' colours, so only the primaries are pale
+#   lay      degrees the spines are laid down the flank    laid   chance, range: animal with its spines laid flat
+#   bunch    degrees the spines lean together in tufts     len_apex   spine length at the apex / longest
+#   sides    faces round a primary, a column secondary
+#   s1_dark  chance that the secondaries take the short spines' colours, so only the primaries are pale
+#   small_pale  chance that the short spines are pale like the long ones
+#   col_jit  degrees the spines stand off their plate column, so the 20 columns do not read as 20 rays from above
+#   full     share of the primaries that reach full length; the others stop at 0.5-0.8 of it
+#   amb_len  ambulacral primaries / interambulacral primaries     laid_r  spine thickness factor on laid animals
 # ---------------------------------------------------------------------------------------------
-BAY_D = (0.044, 0.007, 0.030, 0.062)       # Port Phillip Bay animals, measured against the transect tapes
+BAY_D = (0.041, 0.008, 0.024, 0.062)       # Port Phillip Bay animals, measured against the transect tapes
 COAST_D = (0.066, 0.009, 0.050, 0.090)     # open-coast animals
+LEN_POW = 0.8                              # longest spine / test falls as (46 mm / test) ** LEN_POW
+LMAX_CAP = 0.032                           # no spine longer than this (m); literature: spines to about 30 mm
 
 MORPHS = {
-    "purple_black": dict(   # the common bay animal: fine dense purple-black spines, dark core
-        weight=0.50, ecotype="bay", D=BAY_D, hd=(0.48, 0.60), lmax=(0.28, 0.36, 0.56), r0_mm=(0.32, 0.55),
-        tip_r=(0.10, 0.20), taper=(1.2, 2.0), n_ia=(14, 18), s1_len=(0.65, 1.0), s1b=(14.0, 28.0), s2=(35.0, 55.0),
-        jitter=(6.0, 12.0), lay=(0.0, 4.0), dust=(0.0, 0.04), pale_tip=(0.0, 0.30),
+    "purple_black": dict(   # the common bay animal: solid dark ball in a halo of separate fine purple-black needles
+        weight=0.56, ecotype="bay", D=BAY_D, hd=(0.48, 0.60), lmax=(0.30, 0.38, 0.62), r0_mm=(0.21, 0.44),
+        tip_r=(0.08, 0.16), taper=(4.0, 8.0), n_ia=(14, 18), s1_len=(0.30, 0.60), coat=(0.22, 0.38),
+        long_frac=(0.0, 0.12), col_jit=(3.5, 6.5), amb_len=(0.65, 0.90), full=(0.25, 0.80),
+        s1b=(14.0, 28.0), s2=(35.0, 55.0), sides=(4, 3), len_apex=(0.55, 0.90), bunch=(0.3, 3.0),
+        jitter=(3.0, 7.0), lay=(0.0, 4.0), dust=(0.0, 0.07), pale_tip=(0.0, 0.30),
         collar=((34, 18, 38), (44, 20, 36)),
         base=((24, 12, 30), (34, 12, 26)), mid=((34, 16, 42), (52, 20, 40)), tip=((52, 30, 58), (74, 40, 60)),
-        alt=(44, 16, 30), dermis=((30, 12, 24), (64, 16, 26)), amb=((26, 10, 24), (52, 14, 28)),
-        pore=((18, 8, 16), (34, 10, 18)), boss=((48, 30, 46), (74, 40, 54))),
-    "red_violet": dict(     # red-violet to crimson-brown spines
-        weight=0.10, ecotype="bay", D=BAY_D, hd=(0.48, 0.60), lmax=(0.30, 0.40, 0.56), r0_mm=(0.36, 0.60),
-        tip_r=(0.10, 0.20), taper=(1.2, 2.0), n_ia=(14, 17), s1_len=(0.65, 1.0), s1b=(12.0, 24.0), s2=(30.0, 50.0),
-        jitter=(7.0, 12.0), lay=(0.0, 4.0), dust=(0.0, 0.04), pale_tip=(0.0, 0.25),
+        alt=(44, 16, 30), dermis=((26, 12, 22), (50, 15, 25)), amb=((24, 10, 22), (42, 13, 26)),
+        pore=((18, 8, 16), (30, 10, 18)), boss=((40, 24, 38), (60, 32, 44))),
+    "red_violet": dict(     # red-violet to crimson-brown needles
+        weight=0.09, ecotype="bay", D=BAY_D, hd=(0.48, 0.60), lmax=(0.34, 0.46, 0.66), r0_mm=(0.21, 0.42),
+        tip_r=(0.08, 0.16), taper=(4.0, 8.0), n_ia=(14, 17), s1_len=(0.30, 0.60), coat=(0.22, 0.38),
+        long_frac=(0.0, 0.12), col_jit=(3.5, 6.5), amb_len=(0.65, 0.90), full=(0.30, 0.80),
+        s1b=(14.0, 26.0), s2=(30.0, 50.0), sides=(4, 3), len_apex=(0.55, 0.90), bunch=(0.3, 3.0),
+        jitter=(3.0, 7.0), lay=(0.0, 4.0), dust=(0.0, 0.07), pale_tip=(0.0, 0.25),
         collar=((70, 26, 46), (80, 30, 40)),
         base=((58, 16, 38), (70, 20, 30)), mid=((84, 26, 58), (104, 34, 46)), tip=((112, 54, 90), (132, 70, 80)),
         alt=(100, 30, 44), dermis=((62, 16, 26), (92, 24, 32)), amb=((52, 14, 28), (76, 20, 34)),
         pore=((36, 10, 20), (48, 12, 22)), boss=((88, 44, 60), (116, 62, 74))),
-    "straw_red": dict(      # stout, sparse straw to olive-straw spines with dark red bases over a dark red test
-        weight=0.12, ecotype="bay", D=(0.042, 0.007, 0.030, 0.058), hd=(0.48, 0.60), lmax=(0.36, 0.46, 0.60),
-        r0_mm=(0.60, 0.95), tip_r=(0.12, 0.28), taper=(1.4, 2.4), n_ia=(10, 13), s1_len=(0.30, 0.55),
-        s1_dark=True,
-        s1b=(1.0, 3.0), s2=(22.0, 36.0),
-        jitter=(7.0, 11.0), lay=(0.0, 3.0), dust=(0.0, 0.03), pale_tip=(0.0, 0.0),
-        collar=((120, 56, 60), (112, 52, 60)),
-        base=((100, 38, 42), (84, 32, 44)), mid=((170, 150, 100), (140, 140, 84)), tip=((206, 190, 146), (186, 186, 124)),
-        alt=(170, 128, 84), dermis=((92, 20, 24), (132, 36, 44)), amb=((80, 18, 28), (112, 30, 42)),
-        pore=((54, 12, 20), (70, 18, 26)), boss=((122, 60, 64), (150, 88, 88)),
-        small_base=((84, 24, 28), (96, 30, 34)), small_mid=((108, 40, 40), (124, 60, 52)),
-        small_tip=((130, 70, 60), (152, 112, 84)), base_hold=(0.12, 0.40), mid_pos=(0.45, 0.65)),
-    "olive_green": dict(    # thin dark olive-green spines over a dark red test
-        weight=0.08, ecotype="bay", D=BAY_D, hd=(0.48, 0.60), lmax=(0.34, 0.44, 0.58), r0_mm=(0.34, 0.58),
-        tip_r=(0.10, 0.18), taper=(1.2, 1.9), n_ia=(13, 16), s1_len=(0.65, 1.0), s1b=(10.0, 20.0), s2=(30.0, 48.0),
-        jitter=(7.0, 12.0), lay=(0.0, 4.0), dust=(0.0, 0.04), pale_tip=(0.0, 0.0),
+    "straw_red": dict(      # long stout straw to orange-straw spines, red towards the base, over a small dark red animal
+        weight=0.11, ecotype="bay", D=(0.031, 0.005, 0.024, 0.046), hd=(0.48, 0.60), lmax=(0.44, 0.54, 0.68),
+        r0_mm=(0.50, 0.72), tip_r=(0.08, 0.18), taper=(2.4, 4.5), n_ia=(9, 12), s1_len=(0.35, 0.70),
+        coat=(0.10, 0.20), s1_dark=0.25, small_pale=0.20, col_jit=(3.0, 6.0), full=(0.70, 1.0),
+        s1b=(3.0, 8.0), s2=(24.0, 38.0), sides=(5, 4), len_apex=(0.45, 0.85), bunch=(1.0, 5.0),
+        jitter=(5.0, 10.0), lay=(0.0, 3.0), dust=(0.0, 0.03), pale_tip=(0.0, 0.0),
+        collar=((96, 40, 46), (88, 40, 48)),
+        base=((104, 40, 42), (84, 32, 44)), mid=((184, 142, 86), (150, 146, 88)), tip=((210, 186, 136), (192, 190, 128)),
+        alt=(176, 120, 70), dermis=((60, 16, 22), (100, 28, 36)), amb=((54, 14, 24), (86, 24, 36)),
+        pore=((40, 10, 18), (56, 16, 24)), boss=((90, 40, 44), (120, 64, 62)),
+        small_base=((60, 18, 24), (80, 24, 30)), small_mid=((72, 24, 28), (112, 48, 42)),
+        small_tip=((104, 50, 46), (150, 104, 76)), base_hold=(0.0, 0.35), mid_pos=(0.35, 0.65)),
+    "olive_green": dict(    # long thin dark olive needles over a dark red animal
+        weight=0.08, ecotype="bay", D=(0.045, 0.008, 0.030, 0.062), hd=(0.48, 0.60), lmax=(0.46, 0.58, 0.72),
+        r0_mm=(0.20, 0.38),
+        tip_r=(0.08, 0.16), taper=(4.0, 8.0), n_ia=(16, 20), s1_len=(0.60, 0.95), coat=(0.22, 0.38),
+        long_frac=(0.15, 0.40), col_jit=(3.5, 6.5), amb_len=(0.70, 0.95), full=(0.70, 1.0),
+        s1b=(14.0, 26.0), s2=(38.0, 56.0), sides=(4, 3), len_apex=(0.55, 0.90), bunch=(0.3, 3.0),
+        jitter=(3.0, 7.0), lay=(0.0, 4.0), dust=(0.0, 0.05), pale_tip=(0.0, 0.0),
         collar=((50, 30, 40), (44, 28, 36)),
-        base=((44, 26, 38), (36, 24, 34)), mid=((64, 80, 46), (48, 60, 40)), tip=((122, 136, 82), (90, 104, 66)),
-        alt=(52, 32, 52), dermis=((66, 16, 22), (98, 24, 30)), amb=((54, 14, 24), (80, 20, 32)),
-        pore=((36, 10, 18), (50, 12, 22)), boss=((84, 42, 50), (112, 60, 64)),
+        base=((44, 26, 38), (36, 24, 34)), mid=((86, 100, 58), (64, 78, 48)), tip=((136, 150, 92), (100, 116, 72)),
+        alt=(52, 32, 52), dermis=((44, 14, 20), (80, 20, 26)), amb=((38, 12, 20), (66, 18, 28)),
+        pore=((28, 10, 16), (44, 12, 20)), boss=((60, 34, 40), (90, 48, 52)),
         small_base=((34, 22, 30), (30, 22, 28)), small_mid=((44, 44, 34), (36, 40, 30)),
         small_tip=((70, 80, 52), (56, 66, 44))),
-    "mauve_stout": dict(    # open coast: stouter mauve-brown spines, pale lilac test showing between them
-        weight=0.10, ecotype="open_coast", D=COAST_D, hd=(0.50, 0.62), lmax=(0.28, 0.36, 0.46),
-        r0_mm=(0.80, 1.30), tip_r=(0.14, 0.45), taper=(1.6, 3.0), n_ia=(15, 18), s1_len=(0.65, 1.0),
-        s1b=(2.0, 5.0), s2=(12.0, 22.0),
-        jitter=(6.0, 10.0), lay=(0.0, 22.0), dust=(0.0, 0.06), pale_tip=(0.0, 0.0),
-        collar=((126, 92, 108), (112, 80, 98)),
-        base=((66, 40, 56), (50, 28, 44)), mid=((90, 58, 72), (72, 42, 58)), tip=((114, 84, 94), (98, 68, 82)),
-        alt=(92, 68, 62), dermis=((150, 112, 130), (174, 134, 146)), amb=((132, 94, 120), (152, 112, 132)),
-        pore=((96, 62, 90), (108, 70, 94)), boss=((178, 142, 154), (192, 158, 164))),
-    "black_stout": dict(    # open coast: long, fairly stout black-purple spines, dark all over
-        weight=0.05, ecotype="open_coast", D=COAST_D, hd=(0.50, 0.62), lmax=(0.38, 0.46, 0.56),
-        r0_mm=(0.70, 1.05), tip_r=(0.12, 0.24), taper=(1.3, 2.2), n_ia=(15, 18), s1_len=(0.70, 1.0),
-        s1b=(5.0, 10.0), s2=(18.0, 30.0),
-        jitter=(6.0, 10.0), lay=(0.0, 6.0), dust=(0.0, 0.025), pale_tip=(0.0, 0.0),
+    "mauve_stout": dict(    # open coast: mauve-brown spines; upright they are slender, laid flat stout and parted into rows
+        weight=0.07, ecotype="open_coast", D=COAST_D, hd=(0.50, 0.62), lmax=(0.40, 0.50, 0.62),
+        r0_mm=(0.45, 0.70), laid_r=1.4, tip_r=(0.10, 0.30), taper=(2.2, 4.0), n_ia=(12, 15), s1_len=(0.60, 0.95),
+        coat=(0.15, 0.30), s1b=(2.0, 5.0), s2=(14.0, 24.0), sides=(5, 4), len_apex=(0.55, 0.85), bunch=(1.0, 5.0),
+        jitter=(4.0, 8.0), lay=(0.0, 8.0), laid=(0.45, (50.0, 72.0)), dust=(0.0, 0.05), pale_tip=(0.0, 0.0),
+        col_jit=(2.5, 4.5), full=(0.70, 1.0),
+        collar=((104, 72, 84), (110, 84, 84)),
+        base=((52, 32, 42), (64, 46, 46)), mid=((78, 50, 60), (98, 76, 72)), tip=((104, 76, 84), (122, 100, 94)),
+        alt=(92, 68, 62), dermis=((150, 108, 118), (184, 142, 146)), amb=((128, 90, 106), (156, 118, 128)),
+        pore=((90, 60, 76), (110, 76, 90)), boss=((150, 114, 122), (184, 150, 150))),
+    "black_stout": dict(    # open coast: long, fairly stout black-purple spines standing in tufts, dark all over
+        weight=0.045, ecotype="open_coast", D=(0.058, 0.009, 0.042, 0.080), hd=(0.50, 0.62),
+        lmax=(0.50, 0.60, 0.74), r0_mm=(0.50, 0.80), tip_r=(0.08, 0.18), taper=(2.2, 4.0), n_ia=(14, 17),
+        s1_len=(0.45, 0.80), coat=(0.14, 0.28), s1b=(6.0, 12.0), s2=(18.0, 30.0), sides=(5, 4),
+        len_apex=(0.55, 0.90), bunch=(5.0, 12.0), full=(0.50, 0.90),
+        jitter=(5.0, 9.0), lay=(0.0, 6.0), dust=(0.0, 0.025), pale_tip=(0.0, 0.0),
         collar=((30, 18, 34), (36, 18, 32)),
         base=((20, 12, 24), (26, 12, 22)), mid=((28, 16, 34), (38, 18, 34)), tip=((44, 28, 48), (56, 32, 50)),
         alt=(36, 16, 28), dermis=((28, 12, 24), (50, 16, 28)), amb=((24, 10, 22), (40, 14, 28)),
         pore=((18, 8, 16), (28, 10, 18)), boss=((44, 28, 44), (64, 38, 52))),
-    "pale_lilac": dict(     # open coast: pale lilac-grey stout spines with paler tips, pale test
-        weight=0.05, ecotype="open_coast", D=COAST_D, hd=(0.50, 0.62), lmax=(0.28, 0.36, 0.46),
-        r0_mm=(0.90, 1.35), tip_r=(0.22, 0.45), taper=(1.8, 3.0), n_ia=(15, 18), s1_len=(0.65, 1.0),
-        s1b=(2.0, 5.0), s2=(12.0, 22.0),
-        jitter=(6.0, 10.0), lay=(0.0, 18.0), dust=(0.0, 0.05), pale_tip=(0.0, 0.0),
-        collar=((160, 124, 150), (156, 130, 148)),
-        base=((124, 86, 120), (130, 102, 126)), mid=((174, 136, 166), (164, 138, 158)),
-        tip=((218, 198, 210), (204, 190, 198)),
-        alt=(166, 134, 146), dermis=((176, 142, 160), (192, 164, 174)), amb=((158, 124, 150), (172, 142, 160)),
-        pore=((120, 86, 114), (132, 100, 122)), boss=((204, 180, 190), (212, 194, 200))),
+    "pale_lilac": dict(     # open coast: long slender pale grey-lilac spines with slightly paler tips, lilac test
+        weight=0.045, ecotype="open_coast", D=COAST_D, hd=(0.50, 0.62), lmax=(0.42, 0.52, 0.64),
+        r0_mm=(0.50, 0.80), tip_r=(0.08, 0.20), taper=(2.2, 4.0), n_ia=(14, 17), s1_len=(0.65, 1.0),
+        coat=(0.20, 0.40), s1b=(3.0, 7.0), s2=(16.0, 26.0), sides=(5, 4), len_apex=(0.55, 0.85), bunch=(1.0, 5.0),
+        jitter=(4.0, 8.0), lay=(0.0, 10.0), dust=(0.0, 0.04), pale_tip=(0.0, 0.0), col_jit=(2.5, 4.5), full=(0.70, 1.0),
+        collar=((136, 112, 134), (134, 116, 132)),
+        base=((112, 88, 114), (120, 100, 120)), mid=((160, 138, 160), (150, 136, 148)),
+        tip=((188, 172, 190), (178, 166, 178)),
+        alt=(156, 134, 144), dermis=((140, 108, 136), (164, 136, 154)), amb=((126, 96, 124), (148, 120, 142)),
+        pore=((100, 72, 100), (116, 88, 112)), boss=((160, 134, 152), (178, 156, 170))),
 }
 PERISTOME = (38, 22, 28)
 TEETH = (224, 218, 204)
@@ -183,7 +202,11 @@ def sample_params(seed, index, morph=None):
     rng = np.random.default_rng([int(seed), int(index), 11])
     names = list(MORPHS)
     w = np.array([MORPHS[n]["weight"] for n in names])
-    drawn = names[int(rng.choice(len(names), p=w / w.sum()))]
+    # morph: a golden-ratio sequence with a start that depends on the seed, read against the cumulative weights.
+    # Any run of individuals of one seed then holds the morphs close to their weights (independent draws gave
+    # sets of 30 with 8 of a 9 % morph), and individual NNN is still the same animal whatever --count is.
+    u = (float(np.random.default_rng([int(seed), 7]).random()) + int(index) * 0.6180339887498949) % 1.0
+    drawn = names[min(int(np.searchsorted(np.cumsum(w / w.sum()), u, side="right")), len(names) - 1)]
     morph = morph or drawn
     M = MORPHS[morph]
 
@@ -201,26 +224,54 @@ def sample_params(seed, index, morph=None):
     P["shear"] = float(rng.normal(0, 0.015))            # apex off centre
     P["phi0"] = float(rng.uniform(0, TWO_PI))
 
-    P["lmax"] = float(rng.triangular(*M["lmax"]) * (0.046 / D) ** 0.5)
+    lmax = float(rng.triangular(*M["lmax"]) * (0.046 / D) ** LEN_POW)
+    P["lmax"] = min(lmax, LMAX_CAP / D)                 # longest spine / test diameter
     size_k = math.sqrt(D / 0.050)
     P["r0"] = U("r0_mm") * 1e-3 * size_k
+    # the short coat keeps its own thickness, so it still hides the test under fine primaries
+    P["r_coat"] = max(0.45 * P["r0"], float(rng.uniform(0.17, 0.26)) * 1e-3 * size_k)
     P["tip_r"] = U("tip_r")
     P["taper"] = U("taper")
-    P["len_apex"] = float(rng.uniform(0.50, 0.75))      # spine length at the apex / longest
+    P["len_apex"] = U("len_apex")                       # spine length at the apex / longest
     P["n_ia"] = int(round(rng.uniform(*M["n_ia"]) + (D - 0.046) * 110))
     P["n_amb"] = P["n_ia"] + int(rng.integers(3, 6))
     P["s1_len"] = U("s1_len")
-    P["s1_dark"] = bool(M.get("s1_dark", False))
+    P["amb_len"] = float(rng.uniform(*M.get("amb_len", (0.90, 0.90))))  # ambulacral primaries / interambulacral
+    P["full"] = float(rng.uniform(*M.get("full", (1.0, 1.0))))          # share of the primaries at full length
+    P["coat"] = U("coat")                               # mean length of the short coat / longest spine
+    P["long_frac"] = float(rng.uniform(*M.get("long_frac", (0.03, 0.10))))
+    P["s1_dark"] = bool(rng.random() < M.get("s1_dark", 0.0))
+    small_pale = bool(rng.random() < M.get("small_pale", 0.0))
     P["s1b_cm2"] = U("s1b")
     P["s2_cm2"] = U("s2")
+    P["sides"] = [int(v) for v in M["sides"]]
     P["jitter"] = U("jitter")
+    P["col_jit"] = float(rng.uniform(*M.get("col_jit", (2.0, 3.0))))   # spines stand off their plate column, degrees
     P["lay"] = U("lay")
+    laid_p, laid_range = M.get("laid", (0.0, (0.0, 0.0)))
+    u_laid, u_lay, u_rows, u_swirl = rng.random(4)
+    P["laid"] = bool(u_laid < laid_p)                   # spines laid flat down the flank, parted into rows
+    if P["laid"]:
+        P["lay"] = float(lerp(laid_range[0], laid_range[1], u_lay))
+        P["r0"] *= M.get("laid_r", 1.0)                 # the animal seen with laid spines carries stouter,
+        P["lmax"] *= 0.80                               # shorter, blunter ones (photo 07)
+        P["taper"] = max(P["taper"], 3.0)
+        P["tip_r"] = max(P["tip_r"], 0.18)
+        P["r_coat"] = max(P["r_coat"], 0.45 * P["r0"])
+        P["s1b_cm2"] *= 0.6
+    # bare bands of test between the spine rows, on laid animals only; an upright animal of a morph that
+    # can lie flat gets a denser short coat instead, so its pale test does not show as flecks from above
+    P["rows"] = float(lerp(0.45, 0.85, u_rows)) if P["laid"] else 0.0
+    if "laid" in M and not P["laid"]:
+        P["s2_cm2"] *= 1.5
+    # sideways lean of laid spines, as a share of the lay: tidy rows on laid animals
+    P["swirl"] = float(lerp(-0.15, 0.15, u_swirl)) if P["laid"] else 0.4
     P["sweep"] = float(abs(rng.normal(0, 3.0)))         # all spines swept one way, degrees
     P["sweep_phi"] = float(rng.uniform(0, TWO_PI))
-    P["bunch"] = float(rng.uniform(2.0, 9.0))           # spines leaning together in clumps, degrees
+    P["bunch"] = U("bunch")                             # spines leaning together in tufts, degrees
     P["len_asym"] = float(abs(rng.normal(0, 0.06)))     # longer spines on one side
     P["len_asym_phi"] = float(rng.uniform(0, TWO_PI))
-    P["len_sd"] = float(rng.uniform(0.06, 0.13))        # spine to spine length scatter (log sd)
+    P["len_sd"] = float(rng.uniform(0.04, 0.10))        # spine to spine length scatter (log sd)
     P["broken"] = float(min(0.20, rng.exponential(0.045)))     # share of long spines snapped
     P["regrow"] = float(min(0.15, rng.exponential(0.03)))      # share of long spines short and regrowing
     P["patch"] = bool(rng.random() < 0.15)              # one damaged patch of snapped and regrowing spines
@@ -232,6 +283,9 @@ def sample_params(seed, index, morph=None):
     ks, kt = float(rng.random()), float(rng.random())
     bright_s = math.exp(rng.normal(0, 0.12))
     bright_t = math.exp(rng.normal(0, 0.10))
+    if P["laid"]:                                       # photo 07: dark spines lying on a pale test
+        ks *= 0.4
+        bright_s = min(bright_s, 1.0) * 0.85
 
     def col(key, k, bright):
         a, b = M[key]
@@ -245,10 +299,12 @@ def sample_params(seed, index, morph=None):
     pale = U("pale_tip")                                # dull pale tips, seen on some dark animals
     if pale > 0:
         S["tip"] = [float(v) for v in lerp(np.array(S["tip"]), np.array((104.0, 104.0, 84.0)), pale).round(1)]
-    if "small_base" in M:
+    if "small_base" in M and not small_pale:
         S["small"] = dict(base=col("small_base", ks, bright_s), mid=col("small_mid", ks, bright_s),
                           tip=col("small_tip", ks, bright_s))
     P["spine"] = S
+    if "laid" in M and not P["laid"]:
+        bright_t *= 0.60                                # the upright animal of photo 08 is dark between its spines
     P["test"] = dict(dermis=col("dermis", kt, bright_t), amb=col("amb", kt, bright_t), pore=col("pore", kt, bright_t),
                      boss=col("boss", kt, bright_t), apical=col("amb", kt, bright_t * 0.95),
                      perist=[float(v) for v in PERISTOME])
@@ -341,16 +397,32 @@ def build_test(g, P):
 # spines
 # ---------------------------------------------------------------------------------------------
 # spine orders: P primaries, S1 secondaries in columns beside them, S1B scattered secondaries, S2 short spines
-SIDES = {"P": 5, "S1": 4, "S1B": 3, "S2": 3}
-BODY = {"P": (0.42, 0.78), "S1": (0.55,), "S1B": (0.55,), "S2": (0.5,)}
+BODY = {"P": (0.50, 0.84), "S1": (0.70,), "S1B": (0.55,), "S2": (0.5,)}
 BLUNT = 0.2            # tip radius / base radius above which a spine gets a blunt end
-TRIS = {c: SIDES[c] * (2 * (len(BODY[c]) + (1 if c in ("P", "S1") else 0)) + 1) for c in SIDES}
+
+
+def sides_of(cls, P):
+    """Faces round a spine: primaries and column secondaries per morph, the short coat always 3."""
+    return P["sides"][0] if cls == "P" else P["sides"][1] if cls == "S1" else 3
+
+
+def tris_of(cls, P):
+    blunt = 1 if (P["tip_r"] > BLUNT and cls != "S2") else 0
+    return sides_of(cls, P) * (2 * (len(BODY[cls]) + (1 if cls in ("P", "S1") else 0) + blunt) + 1)
 
 
 def length_profile(t, P):
     """Spine length along the meridian, 1 at its longest just above the ambitus."""
+    la = P["len_apex"]
     return float(np.interp(t, [0.0, 0.3, 0.7, 1.2, 1.75, 2.2, 2.6, math.pi],
-                           [P["len_apex"], P["len_apex"] + 0.10, 0.90, 1.0, 0.97, 0.62, 0.36, 0.30]))
+                           [la, la + 0.35 * (0.92 - la), max(la, 0.92), 1.0, 0.97, 0.62, 0.36, 0.30]))
+
+
+def row_gap(phi, P):
+    """1 on the bare bands of test between an ambulacral and an interambulacral spine row, 0 on the rows."""
+    sector = TWO_PI / 5
+    a = abs(((phi - P["phi0"] + sector / 2) % sector) - sector / 2) / DEG      # 0 = ambulacrum, 36 = interambulacrum
+    return max(0.0, 1.0 - abs(a - 16.0) / 6.5)
 
 
 def plate_ts(n, t0, t1, offs=0.0):
@@ -375,43 +447,51 @@ def spine_sites(P, rng):
         for side in (-1, 1):
             zig = 0.25 * side
             for t in plate_ts(P["n_amb"], t0, t1, zig):
-                sites.append((t, phi_a + side * 6.5 * DEG, "P", 0.90, 0.90))
+                sites.append((t, phi_a + side * 6.5 * DEG, "P", P["amb_len"], 0.90))
             for t in plate_ts(P["n_ia"], t0, t1, zig):
                 sites.append((t, phi_i + side * 10.5 * DEG, "P", 1.00, 1.00))
             for t in plate_ts(P["n_ia"], t0, t1, -zig):
                 if math.sin(t) > 0.45:
-                    sites.append((t, phi_i + side * 3.0 * DEG, "S1", 0.78 * P["s1_len"], 0.78))
-                    sites.append((t, phi_i + side * 17.5 * DEG, "S1", 0.84 * P["s1_len"], 0.80))
+                    sites.append((t, phi_i + side * 3.0 * DEG, "S1", 0.90 * P["s1_len"], 0.85))
+                    if rng.random() >= P["rows"]:       # this column stands on the band that is bare on parted animals
+                        sites.append((t, phi_i + side * 17.5 * DEG, "S1", 0.94 * P["s1_len"], 0.88))
             for t in plate_ts(P["n_amb"], t0, t1, -zig):
                 if math.sin(t) > 0.60:
-                    sites.append((t, phi_a + side * 1.6 * DEG, "S1", 0.58 * P["s1_len"], 0.66))
+                    sites.append((t, phi_a + side * 1.6 * DEG, "S1", 0.75 * P["s1_len"], 0.75))
     sd = P["len_sd"]
     out = []
     for (t, phi, cls, lf, rf) in sites:
-        out.append((t + rng.normal(0, 0.012), phi + rng.normal(0, 0.9 * DEG), cls,
+        u_full, u_short = rng.random(2)
+        if cls == "P" and u_full >= P["full"]:          # the other primaries stop short, at the edge of the dark ball
+            lf *= 0.50 + 0.30 * u_short
+        out.append((t + rng.normal(0, 0.025), phi + rng.normal(0, (0.8 if P["laid"] else P["col_jit"]) * DEG), cls,
                     lf * math.exp(rng.normal(0, sd)), rf * math.exp(rng.normal(0, 0.06))))
 
     area_cm2 = math.pi * (P["D"] * 100) ** 2
     n_s1b = int(P["s1b_cm2"] * area_cm2)
     n_s2 = int(P["s2_cm2"] * area_cm2)
-    extra = 2 if P["tip_r"] > BLUNT else 0             # blunt spines carry one more ring
-    fixed = (TEST_NT * TEST_NP * 2 + sum(TRIS[s[2]] + extra * SIDES[s[2]] for s in out)
-             + n_s1b * (TRIS["S1B"] + extra * SIDES["S1B"]))
-    n_s2 = max(200, min(n_s2, int((MAX_TRIS - 4000 - fixed) / TRIS["S2"])))
+    fixed = TEST_NT * TEST_NP * 2 + sum(tris_of(s[2], P) for s in out) + n_s1b * tris_of("S1B", P)
+    n_s2 = max(200, min(n_s2, int((MAX_TRIS - 4000 - fixed) / tris_of("S2", P))))
+    coat = P["coat"]
+    rc = P["r_coat"] / P["r0"]                          # coat spine radius as a factor of the primary radius
     n = 0
-    while n < n_s1b:        # scattered secondaries: what makes the fine fringe round the outline
+    while n < n_s1b:        # scattered secondaries: the upper layer of the short coat, a few of them long
         t = rng.uniform(0.10, math.pi - 0.55)
-        if rng.random() > math.sin(t) ** 1.2:
+        phi = rng.uniform(0, TWO_PI)
+        if rng.random() > math.sin(t) ** 1.2 or rng.random() < P["rows"] * row_gap(phi, P):
             continue
-        out.append((t, rng.uniform(0, TWO_PI), "S1B", rng.uniform(0.35, 0.80) * min(1.0, P["s1_len"] + 0.15),
-                    rng.uniform(0.55, 0.78)))
+        if rng.random() < P["long_frac"]:
+            out.append((t, phi, "S1B", rng.uniform(0.6, 1.0), rng.uniform(0.70, 0.90)))
+        else:
+            out.append((t, phi, "S1B", coat * rng.uniform(0.95, 1.35), rc * rng.uniform(1.1, 1.5)))
         n += 1
     n = 0
     while n < n_s2:         # short spines: a dense pile that hides the test from above
         t = rng.uniform(0.03, math.pi - 0.42)
-        if rng.random() > math.sin(t) ** 0.6:
+        phi = rng.uniform(0, TWO_PI)
+        if rng.random() > math.sin(t) ** 0.6 or rng.random() < P["rows"] * row_gap(phi, P):
             continue
-        out.append((t, rng.uniform(0, TWO_PI), "S2", rng.uniform(0.16, 0.44), rng.uniform(0.38, 0.52)))
+        out.append((t, phi, "S2", coat * rng.uniform(0.45, 1.05), rc * rng.uniform(0.85, 1.15)))
         n += 1
     return out
 
@@ -420,19 +500,18 @@ def spine_uv(strip, a_frac, vn):
     return ((strip * STRIP_W + 3 + (STRIP_W - 6) * a_frac) / ATLAS, (2 + 508 * vn) / ATLAS)
 
 
-def add_spine(g, B, d, L, r0, cls, strip, tip_r, taper_pow, broken_at, rot):
+def add_spine(g, B, d, L, r0, cls, n, strip, tip_r, taper_pow, broken_at, rot):
     """One spine with base at B along unit d: a flared base on the long ones, a shaft that narrows as
     1 - (1 - tip_r) * s ** taper_pow, and either a point, a blunt end or a flat fracture face."""
     a = np.array([0.0, 0.0, 1.0]) if abs(d[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
     u = unit(np.cross(a, d))
     v = np.cross(d, u)
-    n = SIDES[cls]
 
     def rad(s):
         return 1.0 - (1.0 - tip_r) * max(0.0, (s - 0.06) / 0.94) ** taper_pow
 
     if cls in ("P", "S1"):
-        rings = [(-0.0004 / L, 1.4 if cls == "P" else 1.3), (0.06, 1.0)]
+        rings = [(-0.0004 / L, 1.3 if cls == "P" else 1.25), (0.06, 1.0)]
     else:
         rings = [(-0.0003 / L, 1.0)]
     end = 1.0 if broken_at is None else broken_at
@@ -503,7 +582,7 @@ def paint_strips(P, rng):
             d *= np.clip((vn - 0.08) * 6, 0, 1)[:, None]
             strip = lerp(strip, srgb(SILT), 0.40 * d[..., None])
         out[:, j * STRIP_W:(j + 1) * STRIP_W] = strip
-    out[:, N_STRIPS * STRIP_W:] = lerp(srgb((226, 220, 208)), srgb(S["mid"]), 0.70)   # fracture faces
+    out[:, N_STRIPS * STRIP_W:] = lerp(srgb((226, 220, 208)), srgb(S["mid"]), 0.82)   # fracture faces
     return np.clip(out, 0, 1)
 
 
@@ -589,7 +668,7 @@ def build_individual(P):
     nw = 6
     wv = rng.normal(0, 1, (nw, 3))
     wv = wv / np.linalg.norm(wv, axis=1, keepdims=True) * rng.uniform(4.0, 9.0, (nw, 1))
-    wa = rng.normal(0, math.tan(P["bunch"] * DEG) / math.sqrt(nw / 2), (nw, 3))
+    wa = rng.normal(0, math.tan(P["bunch"] * (0.15 if P["laid"] else 1.0) * DEG) / math.sqrt(nw / 2), (nw, 3))
     wp = rng.uniform(0, TWO_PI, nw)
     sweep = math.tan(P["sweep"] * DEG) * np.array([math.cos(P["sweep_phi"]), math.sin(P["sweep_phi"]), 0.0])
     patch_c = unit(surf(P["patch_t"], P["patch_phi"], P)) if P["patch"] else None
@@ -600,11 +679,12 @@ def build_individual(P):
     for (t, phi, cls, lf, rf) in sites:
         B, n, et, ep = surf_frame(t, phi, P)
         q = unit(B)
-        jit = math.tan(P["jitter"] * DEG) * (1.0 if cls != "S2" else 1.6)
-        d = n + et * rng.normal(0, jit) + ep * rng.normal(0, jit)
+        jit = math.tan(P["jitter"] * DEG) * (1.0 if cls != "S2" else 1.6) * (0.5 if P["laid"] else 1.0)
+        d = n + et * rng.normal(0, jit) + ep * rng.normal(0, jit * (0.5 if P["laid"] else 1.0))
         d = d + (np.sin(wv @ q + wp)[:, None] * wa).sum(axis=0) + sweep
         if P["lay"] > 0:    # spines laid down the flank, as when the animal sits under a ledge
-            d = d + et * math.tan(P["lay"] * DEG) * math.sin(t) + ep * 0.4 * math.tan(P["lay"] * DEG)
+            down = math.sqrt(max(0.0, math.sin(t))) if P["laid"] else math.sin(t)
+            d = d + (et * down + ep * P["swirl"]) * math.tan(P["lay"] * DEG)
         radial = unit(np.array([B[0], B[1], 0.0]))
         if t > 1.75:        # oral spines splay outward instead of pointing into the rock
             d = d + radial * 0.9 * min(1.0, (t - 1.75) / 0.6)
@@ -637,7 +717,8 @@ def build_individual(P):
             continue
         short = cls == "S2" or (P["s1_dark"] and cls != "P")
         strip = N_LONG + int(strip_u * N_SHORT) if short else int(strip_u * N_LONG)
-        add_spine(g, B - n * 0.0002, d, L, r, cls, strip, P["tip_r"], P["taper"], broken, rot * TWO_PI)
+        add_spine(g, B - n * 0.0002, d, L, r, cls, sides_of(cls, P), strip, P["tip_r"], P["taper"], broken,
+                  rot * TWO_PI)
         counts[cls] += 1
         if cls == "P" and broken is None:
             tips.append((t, B + d * L))

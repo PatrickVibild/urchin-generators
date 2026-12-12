@@ -24,34 +24,36 @@ SPECIES = "evechinus_chloroticus"
 TEST_W, TEST_H = 512, 256
 SPINE_W, SPINE_H = 512, 256
 # colour variants of a spine in the spine texture, by strip index
-NSTRIP = 32
-STRIP_PRIM = (0, 12)       # primaries and long secondaries: dark foot, shaft colour, paler rest
-STRIP_SEC = (12, 24)       # short secondaries: shaft colour, white end
-STRIP_MIL = (24, 28)       # miliaries: short fuzz
-STRIP_NEW = (28, 32)       # regrowing spines: pale and thin
+NSTRIP = 64
+STRIP_AMB = (0, 16)        # long spines of the fringe (ambitus and below): dark foot, pale along most of the length
+STRIP_ABO = (16, 32)       # long spines on the upper side: dark foot, olive shaft, whitish end (the pale dashes on the core)
+STRIP_SEC = (32, 48)       # short secondaries: shaft colour, white end (the dots)
+STRIP_MIL = (48, 56)       # miliaries: short fuzz
+STRIP_NEW = (56, 64)       # regrowing spines: pale and thin
 MAT_TEST, MAT_SPINE = 0, 1
 MAX_TRIS = 120000
 
 # ---------------------------------------------------------------------------------------------------
 # Colour morphs, sRGB 0-1 as the animal looks in air. Weights follow the labelled animals in the ten
 # Urchinbot photos (see NOTES.md). Each colour is drawn between the two given ends.
-#   shaft   lower spine shaft     tip    the paler colour the rest of a long spine has
-#   white   end of the short secondaries    ramp   where along a long spine the paler colour can start
-#   tip_p   share of primaries with a pale end       sec_p   share of secondaries with a white end
+#   shaft   lower spine shaft     tip    the paler colour the outer part of a long spine has
+#   white   end of the short secondaries
+#   ramp    where along a fringe spine the paler colour can start (upper-side spines: see abo_v)
+#   tip_p   share of long spines with a pale end       sec_p   share of secondaries with a white end
 # ---------------------------------------------------------------------------------------------------
 MORPHS = {
-    "green": dict(w=0.44, shaft=((0.20, 0.27, 0.13), (0.33, 0.39, 0.19)), tip=((0.50, 0.56, 0.40), (0.72, 0.75, 0.57)),
-                  white=((0.90, 0.90, 0.80), (0.96, 0.96, 0.90)), tip_p=(0.85, 1.0), sec_p=(0.85, 1.0),
-                  ramp=(0.10, 0.34), test=(0.085, 0.075, 0.080)),
-    "khaki": dict(w=0.28, shaft=((0.34, 0.35, 0.19), (0.50, 0.48, 0.27)), tip=((0.66, 0.64, 0.47), (0.85, 0.83, 0.67)),
-                  white=((0.92, 0.91, 0.82), (0.97, 0.96, 0.90)), tip_p=(0.9, 1.0), sec_p=(0.85, 1.0),
-                  ramp=(0.08, 0.30), test=(0.105, 0.090, 0.085)),
-    "dark": dict(w=0.14, shaft=((0.10, 0.13, 0.09), (0.19, 0.23, 0.14)), tip=((0.34, 0.38, 0.27), (0.56, 0.58, 0.42)),
-                 white=((0.84, 0.86, 0.78), (0.93, 0.94, 0.87)), tip_p=(0.5, 0.9), sec_p=(0.7, 0.95),
-                 ramp=(0.30, 0.65), test=(0.065, 0.058, 0.065)),
-    "brown": dict(w=0.14, shaft=((0.19, 0.12, 0.09), (0.34, 0.22, 0.14)), tip=((0.50, 0.38, 0.26), (0.74, 0.60, 0.42)),
-                  white=((0.86, 0.83, 0.75), (0.95, 0.92, 0.85)), tip_p=(0.6, 0.95), sec_p=(0.75, 1.0),
-                  ramp=(0.28, 0.62), test=(0.085, 0.062, 0.065)),
+    "green": dict(w=0.44, shaft=((0.11, 0.16, 0.08), (0.22, 0.29, 0.14)), tip=((0.42, 0.49, 0.30), (0.68, 0.72, 0.52)),
+                  white=((0.90, 0.91, 0.82), (0.97, 0.97, 0.92)), tip_p=(0.85, 1.0), sec_p=(0.85, 1.0),
+                  ramp=(0.06, 0.30), test=(0.075, 0.068, 0.075)),
+    "khaki": dict(w=0.28, shaft=((0.19, 0.21, 0.10), (0.35, 0.35, 0.18)), tip=((0.52, 0.52, 0.32), (0.80, 0.77, 0.56)),
+                  white=((0.92, 0.91, 0.82), (0.97, 0.96, 0.90)), tip_p=(0.88, 1.0), sec_p=(0.85, 1.0),
+                  ramp=(0.06, 0.28), test=(0.090, 0.078, 0.075)),
+    "dark": dict(w=0.14, shaft=((0.06, 0.08, 0.06), (0.14, 0.17, 0.11)), tip=((0.30, 0.34, 0.25), (0.58, 0.60, 0.46)),
+                 white=((0.80, 0.83, 0.76), (0.93, 0.94, 0.87)), tip_p=(0.25, 0.9), sec_p=(0.45, 0.95),
+                 ramp=(0.30, 0.65), test=(0.060, 0.054, 0.060)),
+    "brown": dict(w=0.14, shaft=((0.13, 0.085, 0.065), (0.26, 0.165, 0.105)), tip=((0.42, 0.32, 0.22), (0.68, 0.55, 0.39)),
+                  white=((0.84, 0.81, 0.73), (0.95, 0.92, 0.85)), tip_p=(0.5, 0.95), sec_p=(0.6, 1.0),
+                  ramp=(0.25, 0.60), test=(0.080, 0.060, 0.062)),
 }
 
 
@@ -87,26 +89,36 @@ def sample_params(rng):
     e = float(np.clip(rng.normal(0.0, 1.0), -2.0, 2.0))
     p["exposure"] = e
     while True:
-        lp = 0.315 - 0.022 * e + rng.normal(0.0, 0.028) - 0.7 * (D - 0.072)
-        if 0.21 <= lp <= 0.41 and lp * D <= 0.031:        # site means reach 30.6 mm (Goodwin 2020)
+        lp = 0.325 - 0.022 * e + rng.normal(0.0, 0.040) - 0.7 * (D - 0.072)
+        if 0.20 <= lp <= 0.43 and lp * D <= 0.033:        # site means reach 30.6 mm, longest spine 36.4 mm (Goodwin 2020)
             break
     p["Lp"] = float(lp)                                        # longest primaries / D
-    p["thick"] = float(np.clip(0.0180 + 0.0014 * e + rng.normal(0.0, 0.0015), 0.0140, 0.0230))  # base diam / D
+    p["thick"] = float(np.clip(0.0195 + 0.0014 * e + rng.normal(0.0, 0.0017), 0.0150, 0.0245))  # base diam / D (Goodwin 2020: 0.020)
     p["tip_ratio"] = uni(rng, 0.36, 0.52)                      # blunt end width / base width, long spines
-    p["sec_blunt"] = uni(rng, 0.65, 0.88)                      # same for the short white-ended secondaries
-    p["apex_len"] = uni(rng, 0.50, 0.70)                       # spine length at the apex / at the ambitus
-    p["sec_len"] = (uni(rng, 0.50, 0.62), uni(rng, 0.80, 0.95))  # long secondaries / primary length
-    p["long_share"] = uni(rng, 0.30, 0.55)                     # share of interambulacral secondaries that are long
-    p["short_len"] = (uni(rng, 0.18, 0.26), uni(rng, 0.40, 0.52))  # short white-ended secondaries / primary length
+    p["sec_blunt"] = uni(rng, 0.60, 0.85)                      # same for the short white-ended secondaries
+    p["apex_len"] = uni(rng, 0.60, 0.85)                       # spine length at the apex / at the ambitus
+    p["apex_pow"] = uni(rng, 1.6, 3.0)                         # how late on the way down the spines reach full length
+    p["sec_len"] = (uni(rng, 0.40, 0.52), uni(rng, 0.70, 0.85))  # long secondaries / primary length
+    p["long_share"] = (uni(rng, 0.15, 0.40), uni(rng, 0.40, 0.75))   # share of secondaries that are long: upper side, fringe
+    p["short_len"] = (uni(rng, 0.38, 0.50), uni(rng, 0.70, 0.88))  # short white-ended secondaries / primary length
     p["density"] = uni(rng, 0.92, 1.22)
     p["n_ia"] = int(round((11.0 + 150.0 * D) * p["density"]))  # plates (primaries) per interambulacral column
     p["n_amb"] = int(round(1.25 * p["n_ia"]))                  # per ambulacral column
+    p["sec_density"] = uni(rng, 1.10, 1.70)                    # secondaries per row / primaries per row
     p["mil_per_cm2"] = uni(rng, 16.0, 28.0)
-    p["jitter"] = uni(rng, 4.0, 9.0)                          # degrees off the surface normal
+    p["jitter"] = uni(rng, 2.5, 6.0)                          # degrees off the surface normal
+    p["sec_jitter"] = uni(rng, 1.1, 1.7)                       # the short secondaries splay that many times more
+    p["apex_splay"] = uni(rng, 0.5, 1.5)                       # extra splay of the spines around the apex
+    p["row_scatter"] = uni(rng, 2.2, 3.4)                      # degrees of azimuth a spine sits off its meridional row
+    p["abo_white"] = uni(rng, 0.65, 1.00)                      # how far the pale ends on the upper side go to white
     # --- posture: spines lean together in tufts, the whole coat sways a little, lengths lobe around the body
     p["bunches"] = [dict(az=uni(rng, 0, 360), pos=uni(rng, 0.1, 1.25), radius=uni(rng, 14, 30),
                          lean=uni(rng, 4, 14) * (1.0 if rng.random() < 0.7 else -0.6))
                     for _ in range(int(rng.integers(1, 7)))]
+    # small tufts: neighbouring spines converge on a point, as wet fringes do in the photos
+    nt = 0 if rng.random() < 0.30 else int(rng.integers(6, 30))
+    p["tufts"] = [dict(az=uni(rng, 0, 360), pos=uni(rng, 0.55, 1.25), radius=uni(rng, 5, 11), lean=uni(rng, 5, 15))
+                  for _ in range(nt)]
     p["sway"] = (uni(rng, 0, 6), uni(rng, 0, 360))             # degrees, azimuth
     p["lobes"] = [(uni(rng, 0, 0.05), uni(rng, 0, 360)) for _ in range(3)]
     # --- damage
@@ -132,8 +144,11 @@ def sample_params(rng):
     t0 = uni(rng, m["ramp"][0], m["ramp"][1] - 0.08)
     p["tip_v"] = (t0, t0 + uni(rng, 0.08, 0.16))               # where on a long spine the paler colour starts
     p["tip_ramp"] = uni(rng, 0.15, 0.35)                       # and over what share of the length it comes in
-    p["end_white"] = uni(rng, 0.30, 0.80)                      # how far the last fifth of a long spine goes to white
-    p["white_v"] = uni(rng, 0.22, 0.46)                        # where on a secondary the white end starts
+    a0 = uni(rng, 0.15, 0.40)
+    p["abo_v"] = (a0, a0 + uni(rng, 0.08, 0.16))               # the same for the long spines on the upper side
+    p["fringe_q"] = (uni(rng, 0.80, 0.98), uni(rng, 0.06, 0.16))   # radius / R where upper-side spines turn into fringe spines, and over what width
+    p["end_white"] = uni(rng, 0.10, 0.50)                      # how far the last fifth of a long spine goes to white
+    p["white_v"] = uni(rng, 0.32, 0.55)                        # where on a secondary the white end starts
     p["foot"] = (np.array([0.17, 0.09, 0.10]) * rng.uniform(0.8, 1.2)).tolist()   # purplish-brown spine base
     p["test"] = np.clip(np.array(m["test"]) * rng.uniform(0.85, 1.2) + rng.normal(0.0, 0.006, 3), 0.02, 1).tolist()
     p["spine_rough"] = uni(rng, 0.38, 0.55)
@@ -231,7 +246,7 @@ def spine_mesh(base, d, L, r0, strip, cut, roll, kind, tip_ratio):
     uv = np.empty((N, nv, 2))
     for k, tk in enumerate(ring_t):
         t = t_last * (tk / ring_t[-1]) if ring_t[-1] > 0 else np.zeros(N)
-        rf = np.interp(t, [0.0, 0.12, 0.96, 1.0], [1.0, 0.80, tip_ratio, tip_ratio])
+        rf = np.interp(t, [0.0, 0.12, 0.96, 1.0], [1.0, 0.72, tip_ratio, tip_ratio])
         for j in range(sides):
             a = roll + 2 * math.pi * j / sides
             v[:, k * sides + j] = base + d * (L * t)[:, None] + (e1 * np.cos(a)[:, None] + e2 * np.sin(a)[:, None]) * (r0 * rf)[:, None]
@@ -252,10 +267,10 @@ def spine_mesh(base, d, L, r0, strip, cut, roll, kind, tip_ratio):
     return v.reshape(-1, 3), uv.reshape(-1, 2), tris, v[:, -1].copy()
 
 
-def length_factor(P, s, apex_len):
+def length_factor(P, s, apex_len, apex_pow):
     """Spine length along the meridian: full at the ambitus, shorter at the apex, short under the body."""
     q = P.at(s)[0] / P.R
-    return np.where(s <= P.s_amb, apex_len + (1.0 - apex_len) * q ** 1.3, 0.30 + 0.70 * q ** 3.0)
+    return np.where(s <= P.s_amb, apex_len + (1.0 - apex_len) * q ** apex_pow, 0.30 + 0.70 * q ** 3.0)
 
 
 def place_spines(P, prm, rng):
@@ -270,52 +285,58 @@ def place_spines(P, prm, rng):
             s = P.s_apex * s0 + (i + stagger + rng.uniform(0.10, 0.60, n)) * span / n
             keep = s < P.s_per
             if thin:                                   # rows crowd together near the apex and the mouth
-                keep &= rng.random(n) < np.minimum(1.0, P.at(s)[0] / (0.24 * D))
+                keep &= rng.random(n) < np.minimum(1.0, P.at(s)[0] / (0.05 * D))
             s = s[keep]
             m = len(s)
-            kind, lrel, rrel = kind_fn(m)
+            kind, lrel, rrel = kind_fn(m, s)
             S.append(s)
             PHI.append(np.radians(k * 72.0 + off_deg + rng.normal(0.0, phi_sd, m)))
             KIND.append(kind)
             LREL.append(lrel)
             RREL.append(rrel)
 
-    def primary(m):
+    def primary(m, s):
         return np.zeros(m, int), rng.uniform(0.86, 1.08, m), np.full(m, 1.0)
 
-    def amb_primary(m):                                # ambulacral primaries are a little smaller
+    def amb_primary(m, s):                                # ambulacral primaries are a little smaller
         return np.zeros(m, int), rng.uniform(0.74, 1.0, m), np.full(m, 0.9)
 
     lo, hi = prm["sec_len"]
+    rs = prm["row_scatter"]
 
     slo, shi = prm["short_len"]
 
-    def ia_secondary(m):                               # most are short and white-ended: the dots all over a kina
-        long = rng.random(m) < prm["long_share"]
-        return (np.where(long, 1, 2), np.where(long, rng.uniform(lo, hi, m), rng.uniform(slo, shi, m)),
-                np.where(long, 0.62, 0.84))
+    def long_p(s):                                     # long secondaries crowd the ambitus: they fill the fringe
+        q = P.at(s)[0] / P.R
+        a = np.where(s > P.s_amb, 1.0, np.clip((q - 0.78) / 0.17, 0.0, 1.0))
+        return prm["long_share"][0] + (prm["long_share"][1] - prm["long_share"][0]) * a
 
-    def amb_secondary(m):
-        long = rng.random(m) < 0.15
+    def ia_secondary(m, s):                            # the rest are short and white-ended: the dots all over a kina
+        long = rng.random(m) < long_p(s)
+        return (np.where(long, 1, 2), np.where(long, rng.uniform(lo, hi, m), rng.uniform(slo, shi, m)),
+                np.where(long, 0.55, 0.66))
+
+    def amb_secondary(m, s):
+        long = rng.random(m) < 0.4 * long_p(s)
         return (np.where(long, 1, 2), np.where(long, rng.uniform(lo, 0.5 * (lo + hi), m), rng.uniform(slo, shi, m)),
-                np.where(long, 0.62, 0.80))
+                np.where(long, 0.55, 0.64))
 
     # one 72 degree sector: ambulacrum centred on 0, interambulacrum centred on 36
     for i, off in enumerate((-6.5, 6.5)):
-        row(off, prm["n_amb"], 0.5 * (i % 2), 2.6, amb_primary)
+        row(off, prm["n_amb"], 0.5 * (i % 2), 0.85 * rs, amb_primary)
     for i, off in enumerate((24.0, 48.0)):
-        row(off, prm["n_ia"], 0.5 * (i % 2), 3.0, primary)
+        row(off, prm["n_ia"], 0.5 * (i % 2), rs, primary)
     for i, off in enumerate((14.0, 18.5, 28.5, 33.0, 39.0, 43.5, 53.5, 58.0)):
-        row(off, prm["n_ia"], 0.5 * (i % 2), 3.2, ia_secondary, s0=0.8, thin=True)
+        row(off, int(round(prm["n_ia"] * prm["sec_density"])), 0.5 * (i % 2), 1.25 * rs, ia_secondary, s0=0.8, thin=True)
     for i, off in enumerate((0.0, -11.0, 11.0)):
-        row(off, prm["n_amb"], 0.5 * (i % 2), 2.4, amb_secondary, s0=0.8, thin=True)
+        row(off, int(round(prm["n_amb"] * prm["sec_density"])), 0.5 * (i % 2), 1.0 * rs, amb_secondary, s0=0.8, thin=True)
     # apical disc: small spines on the genital and anal plates, so the top is not bare
-    n = int(rng.integers(34, 56))
-    S.append(P.s_apex * 1.05 * np.sqrt(rng.uniform(0.01, 1.0, n)))
+    n = int(rng.integers(45, 76))
+    S.append(P.s_apex * 1.25 * np.sqrt(rng.uniform(0.004, 1.0, n)))
     PHI.append(rng.uniform(0, 2 * math.pi, n))
     KIND.append(np.full(n, 2))
-    LREL.append(rng.uniform(0.40, 0.85, n))
-    RREL.append(np.full(n, 0.84))
+    LREL.append(rng.uniform(0.50, 0.90, n))
+    RREL.append(np.full(n, 0.70))
     # miliary spines: short fuzz everywhere, uniform over the surface
     area_cm2 = float(np.interp(P.s_per, P.S[1:], P.area)) * 1e4
     n = int(round(prm["mil_per_cm2"] * area_cm2))
@@ -333,7 +354,7 @@ def build_spines(P, prm, rng):
     s, phi, kind, lrel, rrel = place_spines(P, prm, rng)
     n = len(s)
     pos, nrm = P.frame(s, phi)
-    g = length_factor(P, s, prm["apex_len"])
+    g = length_factor(P, s, prm["apex_len"], prm["apex_pow"])
     L = prm["Lp"] * D * g * lrel
     r0 = 0.5 * prm["thick"] * D * rrel * np.where(kind == 3, 1.0, g ** 0.35)
     for k, (amp, ph) in enumerate(prm["lobes"], 1):                # lengths lobe a little around the body
@@ -355,7 +376,10 @@ def build_spines(P, prm, rng):
     r0[new] *= 0.6
     kind = np.where(new, 2, kind)
     # direction: the surface normal, a random wobble, tufts leaning together and a slight overall sway
-    d = nrm + rng.normal(0.0, 1.0, (n, 3)) * (math.tan(math.radians(prm["jitter"])) * 0.6 * np.where(kind == 3, 1.6, np.where(kind == 0, 1.0, 1.3)))[:, None]
+    splay = 1.0 + prm["apex_splay"] * np.where(s < P.s_amb, (1.0 - P.at(s)[0] / P.R) ** 2, 0.0)
+    wob = math.tan(math.radians(prm["jitter"])) * 0.6 * splay * np.where(kind == 3, 1.6, np.where(kind == 0, 1.0, np.where(kind == 1, 1.3, prm["sec_jitter"])))
+    wob = np.maximum(wob, np.where(s < P.s_apex * 1.3, math.tan(math.radians(11.0)), 0.0))   # the small spines of the apical disc stand every way
+    d = nrm + rng.normal(0.0, 1.0, (n, 3)) * wob[:, None]
     u = pos / np.linalg.norm(pos, axis=1)[:, None]
     for b in prm["bunches"]:
         pc, _ = P.frame(np.array([P.s_amb * b["pos"]]), np.array([math.radians(b["az"])]))
@@ -365,6 +389,14 @@ def build_spines(P, prm, rng):
         t = uc[None, :] - (nrm @ uc)[:, None] * nrm
         t /= np.maximum(np.linalg.norm(t, axis=1), 1e-6)[:, None]
         d += t * (math.tan(math.radians(abs(b["lean"]))) * math.copysign(1.0, b["lean"]) * w)[:, None]
+    for b in prm["tufts"]:                                        # spines around a point lean in over it
+        pc, _ = P.frame(np.array([P.s_amb * b["pos"]]), np.array([math.radians(b["az"])]))
+        uc = pc[0] / np.linalg.norm(pc[0])
+        x = np.degrees(np.arccos(np.clip(u @ uc, -1, 1))) / b["radius"]
+        w = np.where(big, x * np.exp(0.5 * (1.0 - x * x)), 0.0)
+        t = uc[None, :] - (nrm @ uc)[:, None] * nrm
+        t /= np.maximum(np.linalg.norm(t, axis=1), 1e-6)[:, None]
+        d += t * (math.tan(math.radians(b["lean"])) * w)[:, None]
     sw, az = prm["sway"]
     d += np.array([math.cos(math.radians(az)), math.sin(math.radians(az)), 0.0]) * math.tan(math.radians(sw))
     d /= np.linalg.norm(d, axis=1)[:, None]
@@ -381,7 +413,11 @@ def build_spines(P, prm, rng):
     h = h / hn[:, None] * np.sqrt(np.maximum(1.0 - dz * dz, 0.0))[:, None]
     d[low] = np.concatenate([h, dz[:, None]], 1)[low]
     # colour strip per spine
-    strip = np.where(kind <= 1, rng.integers(*STRIP_PRIM, n), np.where(kind == 3, rng.integers(*STRIP_MIL, n), rng.integers(*STRIP_SEC, n)))
+    q = P.at(s)[0] / P.R                                           # upper-side long spines show only a pale end;
+    fq, fw = prm["fringe_q"]                                       # towards the ambitus they turn into fringe spines
+    fringe = (s > P.s_amb) | (rng.random(n) < np.clip(0.5 + (q - fq) / (2.0 * fw), 0.0, 1.0))
+    strip = np.where(kind <= 1, np.where(fringe, rng.integers(*STRIP_AMB, n), rng.integers(*STRIP_ABO, n)),
+                     np.where(kind == 3, rng.integers(*STRIP_MIL, n), rng.integers(*STRIP_SEC, n)))
     strip = np.where(new, rng.integers(*STRIP_NEW, n), strip)
     roll = rng.uniform(0, 2 * math.pi, n)
     base = pos - nrm * (0.004 * D)
@@ -473,10 +509,13 @@ def spine_texture(prm, rng):
         b = np.clip(v / 0.35, 0, 1)[:, None]
         col = (0.45 * shaft + 0.55 * foot)[None, :] * (1 - b) + shaft[None, :] * b
         col = col * (1.0 + 0.06 * np.sin(v * rng.uniform(20, 40) + rng.uniform(0, 6)))[:, None]   # faint banding
-        if STRIP_PRIM[0] <= k < STRIP_PRIM[1]:
-            pale = (k - STRIP_PRIM[0]) < round(prm["tip_p"] * (STRIP_PRIM[1] - STRIP_PRIM[0]))
-            end, v0, power = tip * rng.uniform(0.90, 1.06), rng.uniform(*prm["tip_v"]), 1.0
-            v1 = v0 + prm["tip_ramp"]
+        if k < STRIP_ABO[1]:
+            lo, hi = STRIP_AMB if k < STRIP_AMB[1] else STRIP_ABO
+            pale = (k - lo) < round(prm["tip_p"] * (hi - lo))
+            end, v0, power = tip * rng.uniform(0.90, 1.06), rng.uniform(*(prm["tip_v"] if k < STRIP_AMB[1] else prm["abo_v"])), 1.0
+            if k >= STRIP_AMB[1]:
+                end = end + (white - end) * prm["abo_white"] * rng.uniform(0.7, 1.0)
+            v1 = v0 + prm["tip_ramp"] * (1.0 if k < STRIP_AMB[1] else 0.6)
         elif STRIP_SEC[0] <= k < STRIP_SEC[1]:
             pale = (k - STRIP_SEC[0]) < round(prm["sec_p"] * (STRIP_SEC[1] - STRIP_SEC[0]))
             end, v0, power = white * rng.uniform(0.95, 1.03), prm["white_v"] + rng.uniform(-0.08, 0.08), 0.6
@@ -495,7 +534,7 @@ def spine_texture(prm, rng):
         else:                                                    # no pale end: only a little lighter
             m = np.clip((v - 0.5) / 0.5, 0, 1)[:, None] * 0.3
         col = col * (1 - m) + end[None, :] * m
-        if pale and k < STRIP_PRIM[1]:                           # the very end of a long spine is whiter still
+        if pale and k < STRIP_ABO[1]:                           # the very end of a long spine is whiter still
             w = (np.clip((v - 0.78) / 0.2, 0, 1) * prm["end_white"] * rng.uniform(0.6, 1.0))[:, None]
             col = col * (1 - w) + white[None, :] * w
         img[:, k * sw:(k + 1) * sw] = col[:, None, :]

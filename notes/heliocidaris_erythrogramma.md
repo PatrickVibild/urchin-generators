@@ -7,6 +7,10 @@
 writes `OUTDIR/heliocidaris_erythrogramma_sSSSS_NNN.glb` (NNN = 001..N) and a `.json` beside each.
 This folder holds seed 1, 30 individuals. Blender 5.2.2.
 
+**Rounds 2 and 3 changed the spines, the sizes, the morph draw and most ranges.** Everything down to the
+heading "Round 2" describes round 1, and the Round 2 section describes round 2. Where they differ, the
+Round 3 section at the end is what the generator does now, and the glbs in this folder are the round 3 ones.
+
 - Deterministic: a second run of seed 1 gave 60 byte-identical files. Individual NNN of a seed is the
   same animal whatever `--count` is.
 - Bare animals only: no shells, algae or rubble. One mesh object, two materials (skin roughness 0.85,
@@ -185,3 +189,303 @@ red-violet goes brown, straw goes yellow-green. Previews:
 - No tube feet, no normal map, no relief on the test, as in round one.
 - White morphs from the literature are not in the ten photos and are left out.
 - The --morph flag and the json layout are my own choices; the other two species' generators may differ.
+
+## Round 2
+
+Seed 1 in this folder is regenerated: 30 glbs, 28,110 to 104,725 triangles (mean 53,541), 1.8 to 5.7 MB
+each, 88 MB in total. It drew 12 purple_black, 6 straw_red, 5 red_violet, 4 mauve_stout and 1 each of
+black_stout, olive_green and pale_lilac (the morph draw is unchanged, the animals are new). A second run
+gave 60 byte-identical files, and `--count 3` gives the same first three. All 30 re-import as one mesh
+object with two materials, one UV layer and one 1024 px image.
+
+### The biggest mismatch: a jagged ball where the real animal is a dark core in a halo of needles
+
+I measured it. For each animal I took the mean darkness in rings round its centre (0 = the bottom,
+1 = the darkest part of the animal) and read off the radius where it falls to 0.70, 0.50, 0.30 and 0.15.
+The same code ran on the real photos (tape scale) and on my renders in green water at 1 m.
+
+| | r70 / r15 | r50 / r15 | r30 / r15 | Diameter at 0.15 |
+|---|---|---|---|---|
+| Real, five clean bay animals (photos 01, 03) | 0.53 to 0.75, mean 0.63 | 0.71 | 0.83 | 54 to 100 mm, mean 73 |
+| Round 1 generator, seed 2, dark morphs | 0.83 | 0.88 | 0.94 | mean 65 mm |
+| Round 2 generator, seed 1, dark morphs | 0.74 | 0.82 | 0.91 | mean 71 mm |
+
+So in round 1 the solid core took 83 % of the visible radius and the fringe was a thin, ragged rim of
+cone-shaped spines of every length. Real animals have a smaller solid core and a long, even halo of
+needles. Round 2 seeds 2 and 5 gave 0.76 and 0.75. The real figure is flattered a little by the animal's
+shadow and by haze, which widen r15, so I did not push the generator all the way to 0.63.
+
+What I changed to get there:
+
+- Spines are needles: they hold their width and narrow to a point over the last third (taper 2.4 to 4.2
+  on the thin morphs, was 1.2 to 2.0, a near-straight cone).
+- Thin-morph primaries are finer: 0.40 to 1.00 mm at the base for a 50 mm test (was 0.64 to 1.10).
+  Seed 1 has 0.36 to 0.91 mm. At the photos' 0.26 mm per pixel the real needles are 1.5 to 3 pixels wide.
+- Two layers instead of a spread of lengths. The short coat (scattered secondaries and short spines) is
+  0.12 to 0.28 of the longest spine and keeps its own thickness, so it still hides the test. The fringe
+  is the primaries, the column secondaries (0.45 to 1.0 of the primaries, per animal) and a share of
+  5 to 35 % of the scattered secondaries that are long. One animal has a sparse fringe, the next a comb.
+- Spines stand straighter: direction scatter 3 to 7 degrees (was 6 to 12), tufts 0.5 to 5 degrees
+  (was 2 to 9), spine-to-spine length scatter log sd 0.04 to 0.10 (was 0.06 to 0.13).
+- Primaries have 4 sides and column secondaries 3 on the thin morphs (were 5 and 4).
+
+### The size question, again
+
+Round 1 said the bay animals came out 15 % too large. That compared the generated bounding box with
+real diameters taken by eye, and the box is set by a few outlying spines. On the darkness measure above
+the round 1 animals were too small (65 mm against 73 mm) and round 2 is at 71 mm. On the five real
+animals the by-eye diameters of round 1 (mean 71 mm) and the darkness diameters (mean 73 mm) agree.
+
+The visible fringe on the five real animals is 9 to 17 mm long and does not grow with the core (core
+radius 14 to 33 mm). So spine length is close to constant across sizes, and the generator now scales
+longest spine / test as (46 mm / test) to the power 0.8 (was 0.5), capped at 32 mm (spines to 30 mm,
+SURG). Seed 1: bay tests 27 to 61 mm, longest spine 15 to 28 mm, 63 to 107 mm over the spines (mean 86,
+bounding box). Open coast: tests 63 to 81 mm, longest spine 18 to 30 mm, 102 to 131 mm over the spines.
+The test is still hidden in every photo, so test diameter stays inferred: I assume the solid core is the
+test plus about a fifth, which is what the generator's own renders give.
+
+### Current ranges (replace the round 1 tables where they differ)
+
+Bay test diameter: normal, mean 41 mm, sd 8, cut to 24 to 62 (was 44, 7, 30 to 62). Straw 36, 6, 24 to
+52. Olive 45, 8, 30 to 62. Open coast 66, 9, 50 to 90 as before; black_stout 58, 9, 42 to 80.
+
+| Morph | Longest spine / test at 46 mm (lo, mode, hi) | Primary diameter at a 50 mm test | Taper | Tip / base | Coat / longest | Column secondaries / primaries | Scattered per cm2 | Short per cm2 | Tufts | Apex / longest |
+|---|---|---|---|---|---|---|---|---|---|---|
+| purple_black | 0.34, 0.48, 0.66 | 0.40 to 1.00 mm | 2.4 to 4.2 | 0.08 to 0.16 | 0.12 to 0.28 | 0.45 to 1.0 | 14 to 28 | 35 to 55 | 0.5 to 5 deg | 0.55 to 0.90 |
+| red_violet | 0.34, 0.48, 0.64 | 0.44 to 0.88 mm | 2.4 to 4.2 | 0.08 to 0.16 | 0.12 to 0.28 | 0.45 to 1.0 | 14 to 26 | 30 to 50 | 0.5 to 5 | 0.55 to 0.90 |
+| straw_red | 0.36, 0.46, 0.60 | 0.84 to 1.40 mm | 1.7 to 3.0 | 0.08 to 0.18 | 0.16 to 0.30 | 0.50 to 0.90 | 3 to 8 | 24 to 38 | 1 to 6 | 0.25 to 0.60 |
+| olive_green | 0.38, 0.48, 0.64 | 0.40 to 0.80 mm | 2.4 to 4.0 | 0.08 to 0.16 | 0.16 to 0.30 | 0.60 to 1.0 | 14 to 26 | 38 to 56 | 0.5 to 4 | 0.55 to 0.90 |
+| mauve_stout | 0.36, 0.44, 0.56 | 0.90 to 1.70 mm | 1.8 to 3.2 | 0.10 to 0.30 | 0.15 to 0.35 | 0.70 to 1.0 | 3 to 7 | 14 to 24 (upright: times 1.5) | 1 to 6 | 0.55 to 0.85 |
+| black_stout | 0.50, 0.60, 0.74 | 1.10 to 1.70 mm | 1.5 to 2.6 | 0.08 to 0.18 | 0.14 to 0.28 | 0.50 to 0.90 | 6 to 12 | 18 to 30 | 5 to 12 | 0.55 to 0.90 |
+| pale_lilac | 0.38, 0.46, 0.58 | 1.10 to 1.80 mm | 1.5 to 2.6 | 0.08 to 0.20 | 0.20 to 0.40 | 0.70 to 1.0 | 3 to 7 | 10 to 18 | 1 to 6 | 0.55 to 0.85 |
+
+Morph weights are unchanged. All of these are tuned against the photos; none is from a published table.
+
+### Per morph
+
+- purple_black: the test is darker (dark purple to dark maroon, no red end), because a red test showed
+  through the finer spines as an orange-brown core in water. Silt setting 0 to 0.07 (was 0 to 0.04):
+  the real cores carry fine pale specks.
+- straw_red: more pale spines (12 to 15 plates per column, was 10 to 13) and thinner ones (0.84 to
+  1.40 mm, was 1.2 to 1.9). The column secondaries are pale in 65 % of animals and dark red in 35 %
+  (were always dark), and in 30 % the short spines are pale too, as in photo 05. The dark red base runs
+  0 to 40 % up the spine (was 12 to 40). Apex spines are short pegs (0.25 to 0.60 of the longest), as in
+  photo 10. Smaller: the two measurable ones are 62 and 72 mm over the spines and round 1 made 65 to 99.
+- olive_green: darker test, denser coat. Round 2 first showed the test as a red disc from above.
+- mauve_stout: new `laid` state for 45 % of animals (photo 07): spines laid 40 to 62 degrees down the
+  flank, straight along the meridians, with bare pale bands of test between an ambulacral and an
+  interambulacral row (`rows` 0.6 to 1.0). The others stand upright (photo 08) with no bare bands and a
+  denser coat. Spines are thinner (0.90 to 1.70 mm, was 1.6 to 2.6), longer and browner.
+- black_stout: long spines in tufts of 5 to 12 degrees, as in photo 09; test mean 58 mm so that its 24 to
+  32 mm spines are a larger share of it.
+- pale_lilac: pointed, thinner spines (1.10 to 1.80 mm, tip 0.08 to 0.20 of the base; were blunt
+  cylinders of 1.8 to 2.7 mm) and a thinner coat.
+- Fracture faces are closer to the spine colour (they read as white specks before).
+
+New in the json `params`: `coat`, `r_coat`, `long_frac`, `sides`, `laid`, `rows`, `swirl`. The `rest`
+block is as before.
+
+### Checks in round 2
+
+1. Seed 2 with the round 1 generator: the measurement above and a sheet beside the real crops.
+2. Sets of 3 to 6 per morph (seeds 11, 21, 31) after each change, beside native-resolution real crops.
+3. Seed 2 with the new generator: red test showing on olive animals, straw animals too large, mauve
+   rows messy. Fixed.
+4. Seed 5: mauve spines too dark and purple, fringe a little short. Fixed.
+5. Seed 1, final: the previews in `../previews/`.
+
+`heliocidaris_erythrogramma_vs_real.png` now puts the real crop and the render on one scale wherever the
+photo has a tape: same millimetres across the frame and the photo's own pixel count. Round 1 scaled each
+render to fill the frame. Photos 06 to 10 have no usable scale and still fill the frame.
+
+Water check (my own green absorbing and scattering volume, not Ægir): six seed 1 animals straight down
+at 1, 2 and 3 m and oblique at 1 m. Purple, red-violet and black go near-black with a slightly paler
+fringe, as in photos 01, 03 and 04. Straw turns yellow-green and the laid mauve animal keeps its pale
+bands at 3 m. My water is greener than photos 01 to 04, so the dark animals look olive where the real
+ones look neutral black.
+
+### What still differs after round 2
+
+- The solid core is still a larger share of the animal than in the photos (0.74 against 0.63), and
+  spines at the core edge overlap into dark wedges where the real ones stay separate lines.
+- Under the same light my dark cores render lighter than the real ones (roughly 1.5 times in the water
+  check, by eye). I did not darken the spine colours for it, because the water in my check is not Ægir's.
+- Laid mauve animals show the bands of photo 07, but with thinner, more numerous spines and more pale
+  test than the real one. Upright mauve and pale_lilac animals still show a few pale flecks of test near
+  the apex from straight above (fewer than in round 1).
+- Straw spines in photo 02 are more orange than mine. The hue is read through yellow water.
+- black_stout and pale_lilac still rest on one photo each, and open-coast sizes on the literature.
+- Spine thickness is tuned at the photos' resolution, where a needle is 1.5 to 3 pixels wide. It could
+  be off by a third either way.
+- No tube feet, no normal map, no relief on the test; white morphs are still left out.
+
+## Round 3
+
+Seed 1 in this folder is regenerated: 30 glbs, 21,427 to 93,869 triangles (mean 51,631), 1.5 to 5.1 MB
+each, 84 MB in total. It holds 16 purple_black, 3 red_violet, 3 straw_red, 3 olive_green, 2 mauve_stout
+(both upright), 2 pale_lilac and 1 black_stout. A second run gave 60 byte-identical files, and `--count 3`
+gives the same first three. All 30 re-import as one mesh object with two materials, one UV layer and one
+1024 px image, origin at the bounding-box centre.
+
+### The biggest mismatch: a jagged star where the real animal is a round ball with separate needles
+
+I generated seed 3 with the round 2 generator and put its dark animals beside the real ones at one scale
+(3.7 px per mm, 110 mm frames, renders in green water, blurred to the photos' softness). The real animals
+are a round, solid dark ball with a fringe of separate, straight, evenly spread needles. The round 2
+animals had about 25 dark wedges round the outline. Three causes, all fixed for the three thin-spined bay
+morphs (purple_black, red_violet, olive_green):
+
+- The 50 plate columns showed from above as rays, because every spine of a column sits at one azimuth.
+  Spines now stand 3.5 to 6.5 degrees off their column (`col_jit`, was a fixed 2.5), and tufts are weaker
+  (0.3 to 3 degrees, was 0.5 to 5).
+- Secondaries of every length between 0.45 and 1.0 of the primaries filled the fringe. The column
+  secondaries are now 0.30 to 0.60 of the primaries, the short coat is longer and more even (0.22 to 0.38
+  of the longest spine), and at most 12 % of the scattered secondaries are long. That gives the ball a
+  firm round edge.
+- Only a share of the primaries reaches full length (`full`, 25 to 80 % per animal); the others stop at
+  0.5 to 0.8 of it. Ambulacral primaries are 0.65 to 0.90 of the interambulacral ones (`amb_len`, was
+  0.90). The needles beyond the ball are then few enough to stand apart.
+- The needles hold their width longer (taper 4 to 8, was 2.4 to 4.2). The part that shows beyond the ball
+  is the outer half of the spine, and in round 2 that was the tapering half, so each needle read as a
+  thin triangle.
+
+Measured on the photos and on renders with one script: darkness in rings round the centre, taking the
+30th percentile over the angle at each radius, so a shadow on one side or a few stray spines do not
+count. This is not the round 2 measure (that one took the mean over the angle), so the figures below do
+not compare with the round 2 table.
+
+| | r70 / r15 | Ball edge, r50 to r15 | Needles crossed at mid-fringe | Their contrast |
+|---|---|---|---|---|
+| Real, five animals (photos 01, 02, 03) | 0.70 (0.55 to 0.81) | 5.4 mm | 18 (11 to 30) | 0.31 |
+| Round 2 generator, seed 3, 17 purple_black | 0.76 | 5.6 mm | 38 (26 to 45) | 0.15 |
+| Round 3 generator, seed 1, 16 purple_black | 0.83 | 3.8 mm | 32 (20 to 40) | 0.18 |
+
+Needle count and contrast moved towards the real animals, but only part of the way. The share of the
+radius taken by the solid ball moved away from them (0.83 against 0.70; round 2 was 0.76): the ball edge
+is now sharper than the real one. By eye at one scale the round 3 animals are the closer match, because
+the wedges are gone, but the numbers do not all agree with that. One further try (fewer plates, stouter
+needles) changed none of the figures and is not in the generator.
+
+### The size question, round 3
+
+For the dark bay animals I lowered the longest spine / test from a mode of 0.48 to 0.38 (at a 46 mm
+test). Round 2 had raised it on the strength of its darkness measure, which a shadow widens. On the
+three clean, top-down animals (photos 01 and 03) the ball is 0.72 to 0.77 of the tip-to-tip diameter (r50
+against the diameters taken by eye in round 1), and
+with the test taken as the ball less a 5 to 7 mm brush that gives spines of 0.33 to 0.42 of the test.
+The species' fishery name is the short-spined sea urchin
+([fish.gov.au 2023](https://fish.gov.au/Archived-Reports/2023/Shortspined%20Sea%20Urchin%20(2023).pdf)).
+The test is still hidden in every photo, so this stays an inference.
+
+Seed 1 against the tape measurements of round 1:
+
+| Group | Seed 1 test | Seed 1 longest spine | Seed 1 overall (bounding box) | Measured overall |
+|---|---|---|---|---|
+| purple_black and red_violet (19) | 26 to 61 mm, mean 40 | 14 to 27 mm | 55 to 95 mm, mean 78 | 55 to 101 mm, mean 73 (14 animals) |
+| straw_red (3) | 26 to 41 mm | 23 to 24 mm | 71 to 84 mm | 62, 72, 82 mm |
+| olive_green (3) | 45 to 52 mm | 24 to 26 mm | 94 to 99 mm | 63, 68, 98 mm |
+| open coast (5) | 43 to 71 mm | 24 to 31 mm | 96 to 133 mm | no scale |
+
+### Morph weights and the draw
+
+Independent draws gave uneven sets: seed 1 came out with 8 red_violet in 30 against 3 in 40 photos. The
+morph is now read from a golden-ratio sequence with a start that depends on the seed, against the
+cumulative weights. Any run of individuals of one seed holds the morphs close to their weights (seeds 1
+to 5: 16 or 17 purple_black, 3 red_violet, 3 or 4 straw_red, 2 or 3 olive_green, 1 or 2 mauve_stout,
+1 or 2 black_stout, 0 to 2 pale_lilac), and individual NNN is still the same animal whatever
+`--count` is. With that, the weights no longer need flattening and sit closer to the photos:
+
+| Morph | Weight (was) | Share in the 40 labelled animals |
+|---|---|---|
+| purple_black | 0.56 (0.50) | 0.60 |
+| red_violet | 0.09 (0.10) | 0.075 |
+| straw_red | 0.11 (0.12) | 0.10 |
+| olive_green | 0.08 (0.08) | 0.075 |
+| mauve_stout | 0.07 (0.10) | 0.05 |
+| black_stout | 0.045 (0.05) | 0.025 |
+| pale_lilac | 0.045 (0.05) | 0.025 |
+
+The round 1 tally counted 3 mauve-brown animals. Photos 07 and 08 hold one labelled animal each, so it
+is 2. I did not redo the rest of the tally.
+
+### Current ranges (replace the round 2 table)
+
+| Morph | Test diameter (mean, sd, range) | Longest spine / test at 46 mm (lo, mode, hi) | Primary diameter at a 50 mm test | Taper | Coat / longest | Column secondaries / primaries | Full-length primaries | Plates per column |
+|---|---|---|---|---|---|---|---|---|
+| purple_black | 41, 8, 24 to 62 mm | 0.30, 0.38, 0.62 | 0.42 to 0.88 mm | 4 to 8 | 0.22 to 0.38 | 0.30 to 0.60 | 25 to 80 % | 14 to 18 |
+| red_violet | 41, 8, 24 to 62 | 0.34, 0.46, 0.66 | 0.42 to 0.84 mm | 4 to 8 | 0.22 to 0.38 | 0.30 to 0.60 | 30 to 80 % | 14 to 17 |
+| straw_red | 31, 5, 24 to 46 | 0.44, 0.54, 0.68 | 1.00 to 1.44 mm | 2.4 to 4.5 | 0.10 to 0.20 | 0.35 to 0.70 | 70 to 100 % | 9 to 12 |
+| olive_green | 45, 8, 30 to 62 | 0.46, 0.58, 0.72 | 0.40 to 0.76 mm | 4 to 8 | 0.22 to 0.38 | 0.60 to 0.95 | 70 to 100 % | 16 to 20 |
+| mauve_stout | 66, 9, 50 to 90 | 0.40, 0.50, 0.62 (laid: times 0.8) | 0.90 to 1.40 mm (laid: times 1.4) | 2.2 to 4 | 0.15 to 0.30 | 0.60 to 0.95 | 70 to 100 % | 12 to 15 |
+| black_stout | 58, 9, 42 to 80 | 0.50, 0.60, 0.74 | 1.00 to 1.60 mm | 2.2 to 4 | 0.14 to 0.28 | 0.45 to 0.80 | 50 to 90 % | 14 to 17 |
+| pale_lilac | 66, 9, 50 to 90 | 0.42, 0.52, 0.64 | 1.00 to 1.60 mm | 2.2 to 4 | 0.20 to 0.40 | 0.65 to 1.0 | 70 to 100 % | 14 to 17 |
+
+Spine diameter still grows with the square root of test size, and the spine length rule (power 0.8, cap
+32 mm) is unchanged. Seed 1 primaries are 0.38 to 0.91 mm at the base on the dark bay animals, 0.94 to
+1.08 mm on straw, 0.47 to 0.75 mm on olive and 1.30 to 1.82 mm on the open coast. All of this is tuned
+against the photos; none is from a published table.
+
+### Per morph
+
+- straw_red: at one scale the real animals have long, stout, separate pale spines on a small dark body
+  and round 2 made a red ball with short thin ones. Now: smaller test (mean 31 mm, was 36), longer spines
+  (mode 0.54 of the test, was 0.46; 23 to 24 mm in seed 1), stouter (1.0 to 1.44 mm, was 0.84 to 1.40) and
+  holding their width (taper 2.4 to 4.5, was 1.7 to 3.0), fewer plates (9 to 12, was 12 to 15), a shorter
+  and darker red coat, longer spines over the top (0.45 to 0.85 of the longest, was 0.25 to 0.60). Dark
+  secondaries in 25 % of animals (was 35), pale short spines in 20 % (was 30).
+- olive_green: photo 05 shows long, dense, fine needles that are lighter than the body. Longer spines
+  (mode 0.58, was 0.48), nearly all primaries at full length, long column secondaries, more plates, and
+  lighter olive spines (mid shaft (86, 100, 58) to (64, 78, 48), was (64, 80, 46) to (48, 60, 40)).
+- red_violet: built like purple_black, with longer spines (mode 0.46), as in photo 02.
+- mauve_stout: colours sampled from photos 07 and 08: spines browner and darker (mid shaft (78, 50, 60)
+  to (98, 76, 72)), test pinker. Upright animals (photo 08) have slender needles (0.90 to 1.40 mm), longer
+  (mode 0.50), fewer plates, and a test darkened to 0.6, because that animal is dark between its spines;
+  this also removes most of the pale flecks seen from above. Laid animals (photo 07, still 45 %) lie
+  flatter (50 to 72 degrees, was 40 to 62), with spines 1.4 times stouter, 0.8 times as long and blunter,
+  fewer scattered secondaries, narrower bare bands (`rows` 0.45 to 0.85, was 0.6 to 1.0), and spines from
+  the dark end of the colour range, so they stand out against the pale test as in the photo.
+- pale_lilac: greyer and less pink (mid shaft (160, 138, 160) to (150, 136, 148), was (174, 136, 166) to
+  (164, 138, 158)), tips only a little paler, a darker lilac test and a denser coat, so fewer flecks.
+- black_stout: needles hold their width longer; half to nine tenths of the primaries at full length.
+
+New in the json `params`: `col_jit`, `amb_len`, `full`. The `rest` block is as before.
+
+### Checks in round 3
+
+1. Seed 3 with the round 2 generator: contact sheet, sheet beside the real crops, the one-scale strip
+   and the measurement above. Found the wedges, and that straw, olive and the open-coast morphs were each
+   off in their own way.
+2. Sets of 3 to 12 per morph (seeds 31 to 38) after each change, each beside the real crops of that morph
+   at one scale: four passes on purple_black, two each on straw_red, olive_green and mauve_stout, one on
+   the rest.
+3. Seed 3 again with the new generator: laid mauve animals still stood up like a ball, lilac tips too
+   white. Fixed.
+4. Seed 4: upright mauve animals showed a pale test from above, and the open-coast morphs came up twice as
+   often as in the photos. Fixed (darker test, weights, the new morph draw).
+5. Seed 1, final: the previews in `../previews/`.
+
+Water check (my own green absorbing and scattering volume, not Ægir, thinner than in round 2 because
+that one hid the animals in haze): eight seed 1 animals straight down at 1, 2 and 3 m and oblique at 1 m.
+purple_black, red_violet and black_stout are near-black balls with a faint fringe at all three
+distances, straw keeps yellow-green spines over a dark body, olive is dark green with lighter needles,
+mauve goes grey-brown and pale_lilac pale blue-grey.
+
+### What still differs after round 3
+
+- The measurement above: the generated ball has a sharper edge and takes more of the radius than the real
+  one (0.83 against 0.70), and a circle through the middle of the fringe still crosses more needles (32
+  against 18) at lower contrast (0.18 against 0.31). I do not know whether the real needles are stouter
+  near the ball or the photos are sharpened.
+- Dark cores rendered lighter than the real ones in round 2. I did not measure that again.
+- olive_green comes out large: 94 to 99 mm over the spines in seed 1, where two of the three real ones
+  measured 63 and 68 mm. Its green is read through very green water.
+- straw_red: the red coat is more saturated under white light than anything the photos show (photo 10 is
+  the only one lit by a strobe), and the spines of photo 02 are still more orange than mine.
+- mauve_stout: the laid state and the dark test of upright animals rest on one photo each. Seed 1 holds
+  no laid animal, so the photo 07 row of the comparison sheet shows an upright one; seed 4 number 016 is
+  laid. Its spines still stand out further, are thinner and more pointed than those of photo 07.
+  black_stout and pale_lilac still rest on one photo each, and
+  pale_lilac on a fifth of one animal.
+- Open-coast sizes are from the literature. Test diameter is inferred in every morph.
+- No tube feet, no normal map, no relief on the test; white morphs are still left out.
+

@@ -13,7 +13,9 @@ The animal is bare: no kelp, shells or other cover.
 
 Sizes follow calliper data of 211 animals from Fortescue Bay, Tasmania (Smith, Flukes & Keane 2024,
 doi 10.25959/7BHW-2D70): for test diameter TD >= 60 mm the centre-to-spine-tip radius is
-TD/2 + L with L = 41.4 mm + 0.247 TD, residual sd 8.8 mm.
+TD/2 + L with L = 41.4 mm + 0.247 TD, residual sd 8.8 mm. Test height follows 420 animals from St Helens,
+Tasmania (Ling & Johnson 2009 biometrics, IMAS record bd5f4650-7318-11dd-babd-00188b4c0af8):
+height / diameter = 0.461 - 0.000515 TD[mm], residual sd 0.037.
 """
 import json
 import math
@@ -56,39 +58,56 @@ def sample_params(seed, idx):
     p = dict(species=SPECIES, seed=int(seed), index=int(idx))
     td = float(np.clip(rng.normal(0.085, 0.016), 0.052, 0.132))  # emergent animals only
     p["test_diameter"] = td
-    p["height_ratio"] = u(0.46, 0.56)
+    # calliper data, St Helens: height / diameter 0.41 on average, sd 0.037, a little flatter in big animals
+    p["height_ratio"] = float(np.clip(0.4608 - 0.515 * td + rng.normal(0, 0.037), 0.32, 0.51))
     # longest spines, from the calliper regression; small animals follow the juvenile end of the same data
     spine = 0.04135 + 0.247 * td + rng.normal(0, 0.0088)
     p["spine_length"] = float(np.clip(spine, 0.55 * (0.04135 + 0.247 * td), 0.092))
-    p["spine_base_radius"] = (0.00040 + 0.0086 * td) * u(0.86, 1.16)
-    p["spine_taper_mid"] = u(0.78, 0.92)  # radius at half length / base radius
-    p["length_spread"] = u(0.18, 0.44)  # how ragged the fringe is: shortest full spine = 1 - spread
-    n_inter = int(round(7.0 + 110 * td + rng.normal(0, 0.8)))
+    # needles: in photos 01 and 08 a shaft is 1.2-1.5 mm wide at half length (blur included)
+    p["spine_base_radius"] = (0.00032 + 0.0060 * td) * u(0.85, 1.15)
+    p["spine_taper_mid"] = u(0.80, 0.94)  # radius at half length / base radius
+    p["spine_taper_end"] = u(0.48, 0.62)  # radius at 90 % of the length; then a point
+    p["length_spread"] = u(0.10, 0.45)  # how ragged the fringe is: shortest full spine = 1 - spread
+    # where in that range most spines sit: 0.15 = nearly all near full length, an even brush (photo 06);
+    # 0.5 = as many short as long, single needles stand out of the fringe (photos 02 and 08)
+    p["length_mean"] = u(0.15, 0.50)
+    n_inter = int(round((9.0 + 135 * td) * u(0.78, 1.0) + rng.normal(0, 0.9)))
     p["n_inter"] = n_inter
     p["n_amb"] = int(round(n_inter * u(1.20, 1.38)))
-    p["outer_cols"] = int(td > 0.060 or rng.random() < 0.5) + int(td > 0.078 or (td > 0.068 and rng.random() < 0.5))
+    p["outer_cols"] = (1 + int(td > 0.078 or (td > 0.062 and rng.random() < 0.5))
+                       + int(td > 0.108 or (td > 0.095 and rng.random() < 0.35)))
+    p["amb_length"] = (u(0.72, 0.82), u(0.94, 1.0))  # ambulacral primaries, of an interambulacral one
     area = (td / 0.085) ** 2
-    p["n_mid"] = int(round(u(300, 620) * area ** 0.75))
+    p["n_mid"] = int(round(u(200, 760) * area ** 0.75))
     p["mid_length"] = (u(0.36, 0.46), u(0.66, 0.84))  # of the longest spine
-    p["mid_radius"] = u(0.45, 0.60)  # of the primary base radius
+    p["mid_radius"] = u(0.52, 0.68)  # of the primary base radius
     p["n_fur"] = int(round(u(11500, 16000) * area ** 0.8))
     p["fur_length"] = (u(0.08, 0.13), u(0.21, 0.32))
-    p["fur_radius"] = u(0.48, 0.66)
+    p["fur_radius"] = u(0.62, 0.85)
     # pose: spines are movable, the animal holds them more erect or flatter, in loose bunches
     p["normal_weight"] = u(0.35, 0.65)
-    p["lift"] = u(-0.08, 0.22)
-    p["jitter"] = u(0.035, 0.075)
+    # a quarter of the animals hold the upper spines raised, as when a diver comes close (photos 04, 09)
+    p["lift"] = u(0.22, 0.45) if rng.random() < 0.25 else u(-0.08, 0.22)
+    p["jitter"] = u(0.025, 0.065)
     p["tuft"] = u(0.03, 0.09)
-    p["n_bundles"] = int(rng.integers(0, 26))
-    p["bundle_strength"] = u(0.25, 0.75)
-    p["bundle_radius"] = math.radians(u(11, 22))
+    if rng.random() < 0.30:  # tufted: nearly every spine leans into a pointed bunch (photos 01 and 09)
+        p["n_bundles"] = int(rng.integers(28, 61))
+        p["bundle_strength"] = u(0.60, 0.95)
+        p["bundle_radius"] = math.radians(u(9, 15))
+        p["bundle_focus"] = (1.0, u(1.1, 1.6))  # focus distance in spine lengths: 1 = tips meet
+    else:  # a few loose bunches, from tips that meet to nearly parallel spines (photos 06 and 08)
+        p["n_bundles"] = int(rng.integers(0, 26))
+        p["bundle_strength"] = u(0.25, 0.75)
+        p["bundle_radius"] = math.radians(u(11, 22))
+        p["bundle_focus"] = (1.0, u(1.4, 3.2))
     p["lean"] = (u(0.12, 0.36), u(0, 2 * math.pi)) if rng.random() < 0.30 else None
     p["lopsided"] = (u(0.0, 0.14), u(0, 2 * math.pi))  # spines longer on one side
     # wear
     wear = rng.beta(1.3, 4.0)
     p["broken"] = 0.01 + 0.17 * wear
     p["regrowing"] = u(0.02, 0.10)
-    p["damage"] = (u(0, 2 * math.pi), u(0.35, 0.75), u(0.25, 0.55)) if rng.random() < 0.18 else None
+    # one flank with shorter spines (azimuth, half width, length left at its centre): a dent in the outline
+    p["damage"] = (u(0, 2 * math.pi), u(0.30, 0.60), u(0.45, 0.75)) if rng.random() < 0.10 else None
     # colour
     names = list(MORPHS)
     w = np.array([MORPHS[n][0] for n in names])
@@ -102,7 +121,7 @@ def sample_params(seed, idx):
     p["tip_red"] = u(0.0, 0.012)  # thin tips can look faintly red-brown
     p["spine_roughness"] = u(0.45, 0.60)
     t = rng.random()  # skin from deep red to almost black
-    p["test_rgb"] = tuple(float(a + (b - a) * t) for a, b in zip((56, 18, 17), (25, 12, 16)))
+    p["test_rgb"] = tuple(float(a + (b - a) * t) for a, b in zip((44, 16, 17), (22, 12, 15)))
     p["test_dark"] = tuple(float(a + (b - a) * t) for a, b in zip((22, 11, 14), (12, 9, 13)))
     p["test_squash"] = (1 + u(-0.025, 0.025), 1 + u(-0.025, 0.025))
     p["phi0"] = u(0, 2 * math.pi)
@@ -249,7 +268,7 @@ def add_spines(b, P, D, L, R0, U, sides, prof, tip, mat=1):
 # ----------------------------------------------------------------------------- layout and pose
 def layout_primaries(p, test, rng):
     """Primary spine sockets as (theta, phi, kind): kind 0 = interambulacral, 1 = ambulacral.
-    Two staggered columns per interambulacrum, one or two more pairs of shorter outer columns in bigger
+    Two staggered columns per interambulacrum, one to three more pairs of shorter outer columns in bigger
     animals, and two columns of thinner spines per ambulacrum."""
     th, ph, kind = [], [], []
     for k in range(5):
@@ -261,11 +280,11 @@ def layout_primaries(p, test, rng):
             ph.append(np.full(n, pc + side * math.radians(7.0)))
             kind.append(np.zeros(n, dtype=int))
             for oc in range(p["outer_cols"]):
-                m = (2 * n) // 3 if oc == 0 else n // 2
+                m = ((2 * n) // 3, n // 2, n // 3)[oc]
                 i = np.arange(m)
-                lo, span = (30, 112) if oc == 0 else (48, 80)
-                th.append(np.radians(lo + span * (i + (0.5 if (side < 0) == (oc == 0) else 0.0)) / m))
-                ph.append(np.full(m, pc + side * math.radians(15.5 if oc == 0 else 23.0)))
+                lo, span = ((30, 112), (48, 80), (60, 58))[oc]
+                th.append(np.radians(lo + span * (i + (0.5 if (side < 0) == (oc != 1) else 0.0)) / m))
+                ph.append(np.full(m, pc + side * math.radians((15.5, 23.0, 11.0)[oc])))
                 kind.append(np.zeros(m, dtype=int))
         pa = pc + math.pi / 5
         for side in (-1, 1):
@@ -294,7 +313,7 @@ class Pose:
         a = rng.uniform(0, 2 * math.pi, nb)
         s = np.sqrt(1 - z * z)
         self.bdir = np.stack([s * np.cos(a), s * np.sin(a), z], axis=1) if nb else np.zeros((0, 3))
-        self.bfocus = self.centre + self.bdir * (test.R + l_max * rng.uniform(0.9, 1.6, nb))[:, None]
+        self.bfocus = self.centre + self.bdir * (test.R + l_max * rng.uniform(*p["bundle_focus"], nb))[:, None]
         self.bstr = p["bundle_strength"] * rng.uniform(0.5, 1.0, nb)
         lean = p["lean"]
         self.lean = lean[0] * np.array([math.cos(lean[1]), math.sin(lean[1]), 0.15]) if lean else None
@@ -335,9 +354,15 @@ def clamp_to_ground(P, D, L, z_ground, rng):
     return np.where(fix[:, None], out, D)
 
 
-def pick_u(p, rng, n):
+def pick_u(p, rng, n, cast=1.0):
+    """Atlas column per spine. cast < 1 moves that share of the maroon and teal spines to purple-black: the
+    short spines of the core read as black in every photo, the tints are a sheen on the long shafts."""
     names = list(SPINE_CLASSES)
     probs = np.array([p["spine_mix"][k] for k in names])
+    moved = (1 - cast) * (probs[names.index("maroon")] + probs[names.index("teal")])
+    probs[names.index("maroon")] *= cast
+    probs[names.index("teal")] *= cast
+    probs[names.index("purple")] += moved
     cls = rng.choice(len(names), size=n, p=probs / probs.sum())
     lo = np.array([SPINE_CLASSES[k][1][0] for k in names])[cls]
     hi = np.array([SPINE_CLASSES[k][1][1] for k in names])[cls]
@@ -449,8 +474,11 @@ def build_geometry(p):
         if p["damage"]:
             az, half_w, depth = p["damage"]
             dphi = np.abs((ph - az + math.pi) % (2 * math.pi) - math.pi)
-            hit = (dphi < half_w) & (th < math.radians(120))
-            f = np.where(hit, f * (depth + (1 - depth) * (dphi / half_w) ** 2), f)
+            # full effect from 50 degrees below the apex down to the ambitus, none on the crown: the sector
+            # must not cut a notch through the top of the dome
+            flank = np.clip((np.degrees(th) - 20) / 30, 0, 1) * (th < math.radians(120))
+            cut = depth + (1 - depth) * np.minimum(dphi / half_w, 1.0) ** 2
+            f = f * (1 - flank * (1 - cut))
         return f
 
     # --- primaries
@@ -459,11 +487,12 @@ def build_geometry(p):
     n = len(th)
     P = test.point(th, ph)
     N = test.normal(th, ph)
-    L = l_max * length_factor(th, ph) * (1 - p["length_spread"] * rng.beta(1.2, 3.2, n))
+    k = 4.4 * p["length_mean"]
+    L = l_max * length_factor(th, ph) * (1 - p["length_spread"] * rng.beta(k, 4.4 - k, n))
     R = r0 * rng.uniform(0.9, 1.1, n)
     amb = kind == 1
-    L = np.where(amb, L * rng.uniform(0.68, 0.95, n), L)
-    R = np.where(amb, R * 0.68, R)
+    L = np.where(amb, L * rng.uniform(p["amb_length"][0], p["amb_length"][1], n), L)
+    R = np.where(amb, R * 0.74, R)
     R = R * (0.55 + 0.45 * np.minimum(L / (0.6 * l_max), 1.0))  # short oral spines are thinner
     roll = rng.random(n)
     broken = (roll < p["broken"]) & (th < math.radians(125))
@@ -475,10 +504,10 @@ def build_geometry(p):
     D = clamp_to_ground(P, D, L, z_ground, rng)
     U = pick_u(p, rng, n)
     mid_r = np.where(broken, 0.84, p["spine_taper_mid"])
-    end_t = np.where(broken, 0.999, 0.93)
-    end_r = np.where(broken, 0.74, 0.42)
+    end_t = np.where(broken, 0.999, 0.90)
+    end_r = np.where(broken, 0.74, p["spine_taper_end"])
     base = P - N * 0.001
-    for sel, sides in ((~amb, 6), (amb, 5)):
+    for sel, sides in ((~amb, 5), (amb, 4)):
         add_spines(b, base[sel], D[sel], L[sel] + 0.001, R[sel], U[sel], sides,
                    [(0.0, 1.15), (0.5, mid_r[sel]), (end_t[sel], end_r[sel])], 1.0)
     prim_tips = P + D * L[:, None]
@@ -492,8 +521,8 @@ def build_geometry(p):
     L = l_max * length_factor(th, ph) * rng.uniform(p["mid_length"][0], p["mid_length"][1], n)
     D = pose(P, N, p["jitter"] * 1.1)
     D = clamp_to_ground(P, D, L, z_ground, rng)
-    add_spines(b, P - N * 0.0008, D, L, r0 * p["mid_radius"] * rng.uniform(0.85, 1.15, n), pick_u(p, rng, n), 4,
-               [(0.0, 1.0), (0.55, 0.68)], 1.0)
+    add_spines(b, P - N * 0.0008, D, L, r0 * p["mid_radius"] * rng.uniform(0.85, 1.15, n), pick_u(p, rng, n), 3,
+               [(0.0, 1.0), (0.55, 0.82), (0.9, 0.5)], 1.0)
     # --- fur of short secondary spines: the solid black core of the animal
     budget = MAX_TRIS - sum(len(f) for f in b.f)
     n = int(min(p["n_fur"], budget // 3))
@@ -506,7 +535,7 @@ def build_geometry(p):
     crown = np.maximum(0.0, 1.0 - th / math.radians(45))  # apical fur leans every way and closes the crown
     D = pose(P, N, p["jitter"] * 2.2 + 0.38 * crown)
     D = clamp_to_ground(P, D, L, z_ground, rng)
-    add_spines(b, P - N * 0.0008, D, L, r0 * p["fur_radius"] * rng.uniform(0.85, 1.15, n), pick_u(p, rng, n), 3,
+    add_spines(b, P - N * 0.0008, D, L, r0 * p["fur_radius"] * rng.uniform(0.85, 1.15, n), pick_u(p, rng, n, 0.3), 3,
                [(0.0, 1.0)], 1.0, mat=0)  # matte like the skin: thorny little spines, no sheen in the core
     fur_tips = (P + D * L[:, None])[th < math.radians(100)]
 
