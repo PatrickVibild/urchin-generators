@@ -23,7 +23,15 @@ blender -b --python generators/evechinus_chloroticus.py -- OUTDIR --count 100 --
 
 Writes `OUTDIR/<species>_sSSSS_NNN.glb` plus a `.json` next to each with the sampled parameters (size, spine
 lengths, colour morph, ...). Output is deterministic per seed, so use different seeds for more individuals.
-`./generate_all.sh OUTDIR COUNT SEED` runs all three species.
+To run all three species: `python generate_all.py OUTDIR --count 30 --seed 1` (any OS; finds Blender on PATH, or
+pass `--blender`), or `./generate_all.sh OUTDIR COUNT SEED` on Linux/macOS.
+
+On Windows, call Blender by its full path if it is not on PATH:
+
+```
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --python generators\evechinus_chloroticus.py -- out --count 10 --seed 1
+python generate_all.py out --blender "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+```
 
 Each GLB is one mesh (test + spines), origin at the bounding-box centre, +Z up with the oral side down, Principled
 BSDF materials with packed textures up to 1024 px, about 25k-120k triangles. No cover items (shells, algae): those
